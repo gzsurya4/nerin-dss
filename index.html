@@ -465,7 +465,7 @@ html,body{background:#fff!important}
 <script type="module">
 // =====================================================================
 // KONFIGURASI APLIKASI
-const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY / PUBLISH agar terhubung murni ke Firebase tanpa data dummy
+const IS_PREVIEW = true; // Ubah menjadi false SAAT DEPLOY / PUBLISH agar terhubung murni ke Firebase tanpa data dummy
 
 // PASTE FIREBASE CONFIG ANDA DI SINI
 /* Alamat fungsi server Generator Modul AI. Bila aplikasi di-host di domain lain (mis. Blogger), isi URL lengkap: 'https://NAMA-PROYEK.vercel.app/api/modul' */
@@ -1689,7 +1689,9 @@ async function buildFireDB() {
     },
     async deleteModul(id) { await deleteDoc(D('modulAjar', id)); },
     async modulAi(p) {
-      await ensureAnon(false); const tok = await auth.currentUser.getIdToken(); let r, j = {};
+      await ensureAnon(false); const cu = auth.currentUser, salah = new Error('Sesi login berubah, misalnya karena Anda masuk sebagai akun lain di tab atau jendela lain. Muat ulang halaman (Ctrl+Shift+R) lalu login lagi sebagai guru.');
+      if (!cu || !cu.isAnonymous) throw salah; let ada = false; try { ada = (await getDocFromServer(D('sessions', cu.uid))).exists(); } catch (e) { /* lanjut, server yang memutuskan */ ada = true; } if (!ada) throw salah;
+      const tok = await cu.getIdToken(); let r, j = {};
       try { r = await fetch(MODUL_API_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify(p) }); } catch (e) { throw new Error('Tidak dapat menghubungi server AI. Periksa koneksi, atau pastikan fungsi /api/modul sudah dipasang di Vercel.'); }
       try { j = await r.json(); } catch (e) { /* bukan JSON */ }
       if (!r.ok) throw new Error(j.error || 'Server AI belum tersedia (' + r.status + '). Pastikan fungsi /api/modul sudah dipasang di Vercel.'); return j;
