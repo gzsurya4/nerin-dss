@@ -14,7 +14,7 @@
  *   GEMINI_API_KEY        (wajib)  kunci API Gemini
  *   FIREBASE_API_KEY      (wajib)  apiKey pada firebaseConfig
  *   FIREBASE_PROJECT_ID   (wajib)  projectId pada firebaseConfig
- *   GEMINI_MODEL          (opsional) default: gemini-2.5-flash
+ *   GEMINI_MODEL          (opsional) default: gemini-3.8-flash (cadangan otomatis ke 3.6-flash dan 3.5-flash-lite bila 404)
  *   MODUL_LIMIT_HARIAN    (opsional) batas panggilan per guru per hari, default 40 (maks 40 sesuai aturan Firestore)
  *   ALLOW_ORIGIN          (opsional) asal yang diizinkan (CORS), default * (isi domain Anda bila di-host terpisah)
  */
@@ -166,15 +166,31 @@ async function pakaiKuota(userId, token, env) {
   return { dipakai: n + 1, batas };
 }
 
+const MODEL_URUT = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
 async function panggilGemini(o, env) {
-  const { sys, user } = susunPrompt(o), model = env.GEMINI_MODEL || 'gemini-2.5-flash';
-  const gen = { temperature: o.jenis === 'soal' ? 0.6 : 0.7, maxOutputTokens: JENIS[o.jenis].maxTok[o.bagian] };
-  if (/2\.5-flash/.test(model)) gen.thinkingConfig = { thinkingBudget: 0 };
-  const r = await jfetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-    method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-    body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: gen }),
-  }, 55000);
-  if (!r.ok) { const t = await r.text().catch(() => ''); throw Object.assign(new Error(r.status === 429 ? 'Layanan AI sedang sibuk atau kuota habis. Coba beberapa saat lagi.' : 'Layanan AI gagal merespons (' + r.status + ').'), { status: 502, detail: t.slice(0, 300) }); }
+  const { sys, user } = susunPrompt(o), daftar = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : MODEL_URUT;
+  let r = null;
+  for (let i = 0; i < daftar.length; i++) {
+    const model = daftar[i], gen = { temperature: o.jenis === 'soal' ? 0.6 : 0.7, maxOutputTokens: JENIS[o.jenis].maxTok[o.bagian] };
+    if (/gemini-3/.test(model)) { gen.thinkingConfig = { thinkingLevel: 'low' }; gen.maxOutputTokens += 2048; }
+    else if (/2\.5-flash/.test(model)) gen.thinkingConfig = { thinkingBudget: 0 };
+    r = await jfetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: gen }),
+    }, 55000);
+    if (r.status !== 404 || i === daftar.length - 1) break;   // 404 = model tidak tersedia, coba model berikutnya
+  }
+  if (!r.ok) {
+    const t = await r.text().catch(() => ''); let gm = ''; try { gm = String(((JSON.parse(t) || {}).error || {}).message || ''); } catch (e) { /* bukan JSON */ }
+    gm = gm.replace(/\d{6,}/g, '...').replace(/AQ\.[\w.-]+|AIza[\w-]+/g, '[kunci]').slice(0, 220);
+    let pesan = r.status === 429 ? 'Layanan AI sedang sibuk atau kuota habis. Coba beberapa saat lagi.' : 'Layanan AI gagal merespons (' + r.status + ').';
+    if (/leaked/i.test(gm)) pesan = 'Kunci Gemini dilaporkan bocor dan dinonaktifkan Google. Buat kunci baru di Google AI Studio, ganti GEMINI_API_KEY di Vercel, lalu redeploy.';
+    else if (/has not been used|is disabled|SERVICE_DISABLED/i.test(gm)) pesan = 'Generative Language API belum aktif untuk proyek kunci Gemini. Aktifkan di Google Cloud Console (APIs & Services), atau buat kunci baru lewat Google AI Studio.';
+    else if (/location is not supported/i.test(gm)) pesan = 'Wilayah server Vercel belum didukung Gemini. Ubah Function Region di Vercel ke wilayah lain.';
+    else if (r.status === 404) pesan = 'Model Gemini tidak ditemukan. Isi variabel GEMINI_MODEL di Vercel dengan nama model yang tersedia (lihat daftar di Google AI Studio), lalu redeploy.';
+    else if (r.status === 401 || r.status === 403) pesan = 'Kunci Gemini ditolak Google (' + r.status + (gm ? ': ' + gm : '') + '). Periksa GEMINI_API_KEY di Vercel.';
+    throw Object.assign(new Error(pesan), { status: 502, detail: t.slice(0, 300) });
+  }
   const j = await r.json(), c = j.candidates && j.candidates[0], teks = c && c.content && c.content.parts ? c.content.parts.map(p => p.text || '').join('') : '';
   if (!teks.trim()) throw Object.assign(new Error('AI tidak menghasilkan teks (mungkin ditolak oleh filter keamanan). Ubah isian lalu coba lagi.'), { status: 502 });
   return { teks: teks.trim(), terpotong: !!(c && c.finishReason === 'MAX_TOKENS') };
@@ -205,4 +221,5 @@ module.exports = (req, res) => handler(req, res, process.env);
 module.exports.handler = handler;
 module.exports.susunPrompt = susunPrompt;
 module.exports.bersihkan = bersihkan;
+module.exports.panggilGemini = panggilGemini;
 module.exports.config = { maxDuration: 60 };
