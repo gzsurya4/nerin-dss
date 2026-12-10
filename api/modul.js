@@ -142,7 +142,7 @@ async function verifikasi(token, env) {
 async function bacaGuru(uid, token, env) {
   const h = { authorization: 'Bearer ' + token }, pid = env.FIREBASE_PROJECT_ID;
   const s = await jfetch(FS(pid, 'sessions/' + uid), { headers: h });
-  if (!s.ok) throw Object.assign(new Error('Sesi aplikasi tidak ditemukan. Silakan login ulang.'), { status: 401 });
+  if (!s.ok) throw Object.assign(new Error(s.status === 404 || s.status === 403 ? 'Sesi aplikasi tidak ditemukan. Muat ulang halaman lalu login ulang (jangan masuk sebagai akun lain di tab yang sama).' : 'Gagal memeriksa sesi login (kode ' + s.status + '). Coba lagi sebentar lagi.'), { status: s.status === 404 || s.status === 403 ? 401 : 502 });
   const userId = fsStr(((await s.json()).fields || {}).userId);
   if (!userId) throw Object.assign(new Error('Sesi aplikasi tidak valid.'), { status: 401 });
   const u = await jfetch(FS(pid, 'users/' + encodeURIComponent(userId)), { headers: h });
