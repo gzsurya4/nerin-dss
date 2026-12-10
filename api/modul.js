@@ -169,16 +169,21 @@ async function pakaiKuota(userId, token, env) {
 const MODEL_URUT = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
 async function panggilGemini(o, env) {
   const { sys, user } = susunPrompt(o), daftar = env.GEMINI_MODEL ? [env.GEMINI_MODEL] : MODEL_URUT;
-  let r = null;
-  for (let i = 0; i < daftar.length; i++) {
-    const model = daftar[i], gen = { temperature: o.jenis === 'soal' ? 0.6 : 0.7, maxOutputTokens: JENIS[o.jenis].maxTok[o.bagian] };
-    if (/gemini-3/.test(model)) { gen.thinkingConfig = { thinkingLevel: 'low' }; gen.maxOutputTokens += 2048; }
-    else if (/2\.5-flash/.test(model)) gen.thinkingConfig = { thinkingBudget: 0 };
-    r = await jfetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-      method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: gen }),
-    }, 55000);
-    if (r.status !== 404 || i === daftar.length - 1) break;   // 404 = model tidak tersedia, coba model berikutnya
+  let r = null; const t0 = Date.now(), SEMENTARA = [500, 503, 504];
+  for (let ronde = 0; ronde < 2; ronde++) {
+    for (let i = 0; i < daftar.length; i++) {
+      const model = daftar[i], gen = { temperature: o.jenis === 'soal' ? 0.6 : 0.7, maxOutputTokens: JENIS[o.jenis].maxTok[o.bagian] };
+      if (/gemini-3/.test(model)) { gen.thinkingConfig = { thinkingLevel: 'low' }; gen.maxOutputTokens += 2048; }
+      else if (/2\.5-flash/.test(model)) gen.thinkingConfig = { thinkingBudget: 0 };
+      const sisa = 56000 - (Date.now() - t0); if (sisa < 8000) break;
+      r = await jfetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: gen }),
+      }, Math.min(50000, sisa));
+      if (r.status !== 404 && SEMENTARA.indexOf(r.status) < 0) break;   // 404 / 5xx: coba model berikutnya
+    }
+    if (r && (r.ok || (r.status !== 404 && SEMENTARA.indexOf(r.status) < 0))) break;
+    if (ronde === 0 && r && SEMENTARA.indexOf(r.status) > -1 && Date.now() - t0 < 25000) await new Promise(ok => setTimeout(ok, 2000)); else break;
   }
   if (!r.ok) {
     const t = await r.text().catch(() => ''); let gm = ''; try { gm = String(((JSON.parse(t) || {}).error || {}).message || ''); } catch (e) { /* bukan JSON */ }
@@ -187,6 +192,7 @@ async function panggilGemini(o, env) {
     if (/leaked/i.test(gm)) pesan = 'Kunci Gemini dilaporkan bocor dan dinonaktifkan Google. Buat kunci baru di Google AI Studio, ganti GEMINI_API_KEY di Vercel, lalu redeploy.';
     else if (/has not been used|is disabled|SERVICE_DISABLED/i.test(gm)) pesan = 'Generative Language API belum aktif untuk proyek kunci Gemini. Aktifkan di Google Cloud Console (APIs & Services), atau buat kunci baru lewat Google AI Studio.';
     else if (/location is not supported/i.test(gm)) pesan = 'Wilayah server Vercel belum didukung Gemini. Ubah Function Region di Vercel ke wilayah lain.';
+    else if (SEMENTARA.indexOf(r.status) > -1) pesan = 'Server Gemini sedang padat (' + r.status + '). Sistem sudah mencoba beberapa model. Tunggu satu atau dua menit lalu coba lagi.';
     else if (r.status === 404) pesan = 'Model Gemini tidak ditemukan. Isi variabel GEMINI_MODEL di Vercel dengan nama model yang tersedia (lihat daftar di Google AI Studio), lalu redeploy.';
     else if (r.status === 401 || r.status === 403) pesan = 'Kunci Gemini ditolak Google (' + r.status + (gm ? ': ' + gm : '') + '). Periksa GEMINI_API_KEY di Vercel.';
     throw Object.assign(new Error(pesan), { status: 502, detail: t.slice(0, 300) });
