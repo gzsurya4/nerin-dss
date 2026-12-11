@@ -654,7 +654,7 @@ function cekModul(d) {
   if (konten.trim().length < 1) throw new Error('Isi dokumen kosong.'); if (konten.length > 60000) throw new Error('Isi dokumen terlalu panjang (maksimal 60.000 karakter).');
   const m = d.meta && typeof d.meta === 'object' ? d.meta : {}, meta = {};
   ['mapel', 'kelas', 'fase', 'topik', 'model', 'pendekatan', 'semester', 'tahunAjaran', 'bentuk'].forEach(k => { meta[k] = String(m[k] || '').slice(0, 200); });
-  ['pertemuan', 'jpPer', 'jpMinggu', 'pekan', 'pekan1', 'pekan2', 'nPG', 'nUraian'].forEach(k => { meta[k] = parseInt(m[k], 10) || 0; });
+  ['pertemuan', 'jpPer', 'jpMinggu', 'pekan', 'pekan1', 'pekan2', 'nPG', 'nUraian', 'draft'].forEach(k => { meta[k] = parseInt(m[k], 10) || 0; });
   return { judul, konten, meta, jenis };
 }
 function mdKeHtml(md) {
@@ -1205,7 +1205,8 @@ const MockDB = (() => {
     },
     async listPengampu() { return pengampu.map(p => Object.assign({}, p)); },
     async listJadwalMengajar() { needStaff(); return jadwalM.map(x => Object.assign({}, x)); },
-    async listModul() { needStaff(); return modulM.filter(x => x.guruId === S.user.userId).map(x => JSON.parse(JSON.stringify(x))).sort((a, b) => b.updatedAt - a.updatedAt); },
+    async listDraft(j) { needStaff(); return modulM.filter(x => x.guruId === S.user.userId && x.meta && x.meta.draft && (x.jenis || 'modul') === j).map(x => JSON.parse(JSON.stringify(x))).sort((a, b) => b.updatedAt - a.updatedAt); },
+    async listModul() { needStaff(); return modulM.filter(x => x.guruId === S.user.userId && !(x.meta && x.meta.draft)).map(x => JSON.parse(JSON.stringify(x))).sort((a, b) => b.updatedAt - a.updatedAt); },
     async saveModul(d) { needStaff(); const v = cekModul(d), now = Date.now(); if (d.id) { const x = modulM.find(y => y.id === d.id && y.guruId === S.user.userId); if (!x) throw new Error('Modul tidak ditemukan.'); Object.assign(x, { judul: v.judul, meta: v.meta, konten: v.konten }, { updatedAt: now }); return { id: x.id }; } const r = Object.assign({ id: 'MD' + (++modulN), guruId: S.user.userId, createdAt: now, updatedAt: now }, v); modulM.push(r); return { id: r.id }; },
     async deleteModul(id) { needStaff(); const i = modulM.findIndex(y => y.id === id && y.guruId === S.user.userId); if (i > -1) modulM.splice(i, 1); },
     async modulAi(p) {
@@ -1694,7 +1695,9 @@ async function buildFireDB() {
       for (let i = 0; i < valid.length; i += 400) { const b = writeBatch(db); valid.slice(i, i + 400).forEach(v => b.set(D('mapel', newId('M')), v)); await b.commit(); }
       log('IMPOR_MAPEL', valid.length + ' berhasil'); return { berhasil: valid.length, dilewati: skip, pesan };
     },
-    async listModul() { return (await rows(query(C('modulAjar'), where('guruId', '==', S.user.userId)))).map(x => ({ id: x.id, judul: x.judul || '', jenis: x.jenis || 'modul', meta: x.meta || {}, konten: x.konten || '', createdAt: ms(x.createdAt), updatedAt: ms(x.updatedAt) })).sort((a, b) => b.updatedAt - a.updatedAt); },
+    async listModulSemua() { return (await rows(query(C('modulAjar'), where('guruId', '==', S.user.userId)))).map(x => ({ id: x.id, judul: x.judul || '', jenis: x.jenis || 'modul', meta: x.meta || {}, konten: x.konten || '', createdAt: ms(x.createdAt), updatedAt: ms(x.updatedAt) })).sort((a, b) => b.updatedAt - a.updatedAt); },
+    async listModul() { return (await this.listModulSemua()).filter(x => !x.meta.draft); },
+    async listDraft(j) { return (await this.listModulSemua()).filter(x => x.meta.draft && x.jenis === j); },
     async saveModul(d) {
       const v = cekModul(d);
       if (d.id) { await setDoc(D('modulAjar', d.id), { judul: v.judul, meta: v.meta, konten: v.konten, updatedAt: serverTimestamp() }, { merge: true }); return { id: d.id }; }
@@ -3791,13 +3794,17 @@ ACT.ambilKalender = async el => {
   else { set('#mdPekan', g.pekanEfektif + n.pekanEfektif); toast('Pekan efektif setahun: ' + (g.pekanEfektif + n.pekanEfektif), 'ok'); }
 };
 const dokView = jenis => async () => {
-  const D = DOK[jenis], u = S.user, edit = S.params.tab === 'edit' && S.cache.mod && S.cache.mod.jenis === jenis, tab = S.params.tab === 'saya' ? 'saya' : edit ? 'edit' : (D.rentang && S.params.tab !== 'baru') ? 'rentang' : 'baru';
-  const tabs = '<div class="tabs" role="tablist">' + (D.rentang ? [['rentang', 'Rentang Nilai']] : []).concat([['baru', D.tab[0]], ['saya', D.tab[1]]]).map(t => '<button role="tab" class="' + ((tab === t[0] || (tab === 'edit' && t[0] === 'baru')) ? 'on' : '') + '" data-act="dokTab" data-v="' + t[0] + '" data-j="' + jenis + '">' + t[1] + '</button>').join('') + '</div>';
+  const D = DOK[jenis], u = S.user, edit = S.params.tab === 'edit' && S.cache.mod && S.cache.mod.jenis === jenis, tab = S.params.tab === 'saya' ? 'saya' : S.params.tab === 'draft' ? 'draft' : edit ? 'edit' : (D.rentang && S.params.tab !== 'baru') ? 'rentang' : 'baru';
+  const tabs = '<div class="tabs" role="tablist">' + (D.rentang ? [['rentang', 'Rentang Nilai']] : []).concat([['baru', D.tab[0]], ['draft', 'Draft'], ['saya', D.tab[1]]]).map(t => '<button role="tab" class="' + ((tab === t[0] || (tab === 'edit' && t[0] === 'baru')) ? 'on' : '') + '" data-act="dokTab" data-v="' + t[0] + '" data-j="' + jenis + '">' + t[1] + '</button>').join('') + '</div>';
   const head = pageHead(D.nama, D.sub);
   if (tab === 'rentang') {
     const kc = await api('getKktp'); S.cache.kktpCfg = kc;
     return { html: head + tabs + '<div class="card stack"><div class="row wrap" style="justify-content:space-between;gap:8px"><div><h3>Daftar KKTP, Predikat, dan Rentang Nilai</h3><div class="small muted">Tahun pelajaran ' + esc(kc.tahunAjaran || '-') + ' · berlaku untuk semua mata pelajaran</div></div><button class="btn sm" data-act="kktpPdf">' + ic('file', 'sm') + ' Cetak PDF</button></div>' + kktpRingkasHtml(kc) + '<h3 style="margin-top:6px">Rentang predikat per kelas</h3>' + kktpLegendaHtml(kc) +
       '<div class="notice">' + ic('info') + '<div>Nilai ini diatur admin di Pengaturan > KKTP & Predikat. KKTP otomatis dipakai sebagai batas tuntas di Nilai & Leger dan sebagai dasar pembuatan KKTP per tujuan pembelajaran.</div></div></div>' };
+  }
+  if (tab === 'draft') {
+    const list = await api('listDraft', jenis), row = x => { const f = (() => { try { return JSON.parse(x.konten); } catch (e) { return {}; } })(); return '<div class="item"><div class="grow"><div class="ttl">' + esc(x.judul) + '</div><div class="sub">' + esc([f.mapel, f.kelas, f.topik].filter(Boolean).join(' · ')) + ' · disimpan ' + esc(fmtTgl(wibParts(x.updatedAt || Date.now()).tanggal)) + '</div></div><button class="btn sm" data-act="dokLanjut" data-id="' + esc(x.id) + '" data-j="' + jenis + '">Lanjutkan</button><button class="btn sm danger" data-act="dokHapus" data-id="' + esc(x.id) + '" aria-label="Hapus">' + ic('trash', 'sm') + '</button></div>'; };
+    return { html: head + tabs + '<div class="notice">' + ic('info') + '<div>Draft menyimpan isian formulir, belum berisi hasil AI. Buka draft lalu tekan tombol buat untuk menyusunnya kapan saja, misalnya saat server AI sedang sibuk.</div></div><div class="card stack">' + (list.length ? '<div class="list">' + list.map(row).join('') + '</div>' : emptyBox('Belum ada draft. Isi formulir lalu tekan Simpan draft.', 'book')) + '</div>' };
   }
   if (tab === 'saya') {
     const all = await api('listModul'), list = all.filter(x => (x.jenis || 'modul') === jenis); S.cache.modList = all;
@@ -3841,7 +3848,7 @@ const dokView = jenis => async () => {
   if (jenis === 'atp' || jenis === 'prota' || jenis === 'promes') h += '<div class="row wrap"><button type="button" class="btn sm soft" data-act="ambilKalender" data-j="' + jenis + '">' + ic('clock', 'sm') + ' Ambil pekan dari Kalender Pendidikan</button></div>';
   h += ta('mdCat', 'Catatan tambahan (opsional: kondisi siswa, sarana, kearifan lokal)', v.catatan, 2, 600);
   const info = jenis === 'promes' ? 'Promes dihitung otomatis: materi dan JP disebar ke pekan efektif. Tanpa daftar materi, AI akan menyusunnya lebih dulu.' : 'AI menyusun dokumen dalam ' + D.bagian.length + ' bagian' + (D.bagian.length > 1 ? ' (sekitar ' + D.bagian.length * 15 + ' detik)' : '') + '. Isi sedetail mungkin agar hasil sesuai kelas Anda.';
-  return { html: head + tabs + '<div class="card stack"><div class="notice">' + ic('info') + '<div>' + info + '</div></div>' + h + '<div id="mdErr" class="err" hidden></div><div id="modProg" class="small muted" role="status" aria-live="polite"></div><button class="btn" id="mdGo" data-act="dokGen" data-j="' + jenis + '">' + ic('edit', 'sm') + ' ' + D.go + '</button></div>',
+  return { html: head + tabs + '<div class="card stack"><div class="notice">' + ic('info') + '<div>' + info + '</div></div>' + h + '<div id="mdErr" class="err" hidden></div><div id="modProg" class="small muted" role="status" aria-live="polite"></div><button class="btn" id="mdGo" data-act="dokGen" data-j="' + jenis + '">' + ic('edit', 'sm') + ' ' + D.go + '</button><button class="btn soft" data-act="dokDraft" data-j="' + jenis + '">' + ic('file', 'sm') + ' Simpan draft</button></div>',
     after: async () => { $('#mdFase').value = v.fase || faseDari($('#mdKelas').value) || 'E'; $('#mdKelas').oninput = () => { const f = faseDari($('#mdKelas').value); if (f) $('#mdFase').value = f; };
       const cl = $('#mdCp'); if (cl) { const lb = cl.closest('label'); const bx = document.createElement('div'); bx.className = 'row wrap'; bx.style.cssText = 'gap:6px;margin-top:-6px'; bx.innerHTML = '<button type="button" class="btn sm soft" data-act="cpIsi">' + ic('target', 'sm') + ' Isi dari Capaian Pembelajaran</button><button type="button" class="btn sm ghost" data-route="g_cp" data-act="cpBuka">Lihat daftar CP</button>'; lb.after(bx); }
       if (jenis === 'kktp' || jenis === 'rubrik') { const kc = await api('getKktp'), info = () => { const r = kktpRec(kc, $('#mdKelas').value, ($('#mdSem') && $('#mdSem').value === 'Genap') ? 'genap' : semSekarang()), el = $('#kkInfo'); if (!el) return; if (!r) { el.innerHTML = ic('alert') + '<div>Isi kelas yang diawali X, XI, atau XII agar KKTP sekolah dapat dipakai.</div>'; return; } const b = kktpBand(r); el.innerHTML = ic('info') + '<div>KKTP sekolah: <b>' + r.kktp + '</b> · Predikat D ' + b.D + ', C ' + b.C + ', B ' + b.B + ', A ' + b.A + '. ' + (jenis === 'rubrik' ? 'Rubrik menyertakan tabel konversi nilai ke predikat.' : 'Kriteria dibuat selaras dengan rentang ini.') + '</div>'; }; info(); $('#mdKelas').addEventListener('input', info); if ($('#mdSem')) $('#mdSem').onchange = info; } } };
@@ -3859,11 +3866,27 @@ ACT.promesDariProta = () => {
     $('#mdDaftar').value = it.map(r => r.nama + ' | ' + r.jp).join('\n'); if (x.meta.mapel) $('#mdMapel').value = x.meta.mapel; if (x.meta.kelas) $('#mdKelas').value = x.meta.kelas; m.close(); toast('Daftar dari Prota semester ' + sem + ' dimuat', 'ok');
   });
 };
-ACT.dokGen = async el => {
-  const jenis = el.dataset.j, D = DOK[jenis], err = $('#mdErr'), bad = m => { err.textContent = m; err.hidden = false; }; err.hidden = true; const g = id => { const e = $(id); return e ? e.value.trim() : ''; }, n = (id, d) => { const e = $(id); return e ? parseInt(e.value, 10) : d; };
-  const f = { jenis, mapel: g('#mdMapel'), kelas: g('#mdKelas'), fase: $('#mdFase').value, topik: g('#mdTopik'), cp: g('#mdCp'), catatan: g('#mdCat'), daftar: g('#mdDaftar'), tahunAjaran: g('#mdTA'), pendekatan: g('#mdPend') || 'Kurikulum Merdeka', model: g('#mdModel') || MODUL_MODEL[0],
+const mdForm = jenis => {
+  const g = id => { const e = $(id); return e ? e.value.trim() : ''; }, n = (id, d) => { const e = $(id); return e ? parseInt(e.value, 10) : d; };
+  return { jenis, mapel: g('#mdMapel'), kelas: g('#mdKelas'), fase: $('#mdFase').value, topik: g('#mdTopik'), cp: g('#mdCp'), catatan: g('#mdCat'), daftar: g('#mdDaftar'), tahunAjaran: g('#mdTA'), pendekatan: g('#mdPend') || 'Kurikulum Merdeka', model: g('#mdModel') || MODUL_MODEL[0],
     pertemuan: n('#mdPert', 2), jpPer: n('#mdJp', 2), menitJp: n('#mdMenit', 45), jpMinggu: n('#mdJpm', 3), pekan: n('#mdPekan', jenis === 'promes' ? 20 : 36), pekan1: n('#mdPekan1', 18), pekan2: n('#mdPekan2', 18), semester: g('#mdSem') || 'Ganjil', tidak: g('#mdTidak'),
     bentuk: g('#mdBentuk'), nKrit: n('#mdKrit', 5), nPG: n('#mdNpg', 10), nUraian: n('#mdNur', 3), opsi: n('#mdOpsi', 4), level: g('#mdLevel') || MODUL_LEVEL[0], jenisAsesmen: g('#mdAses') || MODUL_ASES[0] };
+};
+ACT.dokDraft = async el => {
+  const jenis = el.dataset.j, D = DOK[jenis], f = mdForm(jenis), err = $('#mdErr'); (S.cache.modForm = S.cache.modForm || {})[jenis] = f;
+  if (!f.mapel || !f.kelas) { err.textContent = 'Isi mata pelajaran dan kelas dulu agar draft mudah dikenali.'; err.hidden = false; return; } err.hidden = true;
+  const ids = S.cache.draftId = S.cache.draftId || {}, meta = { mapel: f.mapel, kelas: f.kelas, fase: f.fase, topik: f.topik, draft: 1 };
+  const r = await run(() => api('saveModul', { id: ids[jenis] || '', jenis, judul: ('Draft ' + D.nama.replace(/ \(.*\)$/, '') + ': ' + f.mapel + ' ' + f.kelas + (f.topik ? ' - ' + f.topik : '')).slice(0, 120), meta, konten: JSON.stringify(f) }));
+  if (r) { ids[jenis] = r.id; toast('Draft tersimpan. Lanjutkan kapan saja di tab Draft.', 'ok'); }
+};
+ACT.dokLanjut = async el => {
+  const jenis = el.dataset.j, list = await api('listDraft', jenis), x = list.find(y => y.id === el.dataset.id); if (!x) return toast('Draft tidak ditemukan', 'bad');
+  let f; try { f = JSON.parse(x.konten); } catch (e) { return toast('Isi draft rusak', 'bad'); }
+  (S.cache.modForm = S.cache.modForm || {})[jenis] = f; (S.cache.draftId = S.cache.draftId || {})[jenis] = x.id; go(DOK[jenis].route, { tab: 'baru' });
+};
+ACT.dokGen = async el => {
+  const jenis = el.dataset.j, D = DOK[jenis], err = $('#mdErr'), bad = m => { err.textContent = m; err.hidden = false; }; err.hidden = true; const g = id => { const e = $(id); return e ? e.value.trim() : ''; }, n = (id, d) => { const e = $(id); return e ? parseInt(e.value, 10) : d; };
+  const f = mdForm(jenis);
   (S.cache.modForm = S.cache.modForm || {})[jenis] = f;
   if (!f.mapel) return bad('Mata pelajaran wajib diisi.'); if (!f.kelas) return bad('Kelas wajib diisi.');
   if (['modul', 'soal', 'lkpd', 'rubrik', 'bahan'].indexOf(jenis) > -1 && f.topik.length < 3) return bad('Topik / materi pokok wajib diisi.');
@@ -3887,13 +3910,14 @@ ACT.dokGen = async el => {
   btn.disabled = false; pr.textContent = '';
   let konten = hasil.join('\n\n'), pesan = '';
   if (jenis === 'promes') {
-    if (!daftar.length) { if (!hasil.length) return bad(gagal); const rows = mdBaris(hasil[0]).filter(r => r.length >= 3 && parseInt(r[r.length - 1], 10) > 0); daftar = rows.map(r => ({ nama: r[1], jp: parseInt(r[r.length - 1], 10) })); if (!daftar.length) return bad('Hasil AI tidak berupa tabel materi yang terbaca. Coba lagi.'); }
+    if (!daftar.length) { if (!hasil.length) return bad((gagal || 'Gagal menghubungi AI.') + ' Tekan Simpan draft agar isian tidak hilang, lalu coba lagi nanti.'); const rows = mdBaris(hasil[0]).filter(r => r.length >= 3 && parseInt(r[r.length - 1], 10) > 0); daftar = rows.map(r => ({ nama: r[1], jp: parseInt(r[r.length - 1], 10) })); if (!daftar.length) return bad('Hasil AI tidak berupa tabel materi yang terbaca. Coba lagi.'); }
     konten = promesMd(f, daftar, S.user.nama);
   } else {
-    if (!hasil.length) return bad(gagal);
+    if (!hasil.length) return bad((gagal || 'Gagal menghubungi AI.') + ' Tekan Simpan draft agar isian tidak hilang, lalu coba lagi nanti.');
     if (jenis !== 'soal') { const idn = '\n\n- Mata pelajaran: ' + f.mapel + '\n- Kelas / Fase: ' + f.kelas + ' / Fase ' + f.fase + '\n- Penyusun: ' + S.user.nama + ((S.pub || {}).namaSekolah ? '\n- Satuan pendidikan: ' + S.pub.namaSekolah : '') + (f.tahunAjaran ? '\n- Tahun ajaran: ' + f.tahunAjaran : ''); if (jenis !== 'modul') konten = konten.replace(/^(#\s.*)$/m, '$1' + idn); }
     pesan = gagal ? 'Hanya ' + hasil.length + ' dari ' + D.bagian.length + ' bagian yang berhasil dibuat. ' + gagal + ' Anda dapat menyunting hasil ini, atau menekan Buat ulang.' : '';
   }
+  const did = (S.cache.draftId || {})[jenis]; if (did) { api('deleteModul', did).catch(() => { }); delete S.cache.draftId[jenis]; }
   S.cache.mod = { id: '', jenis, judul: D.judul(f).slice(0, 120), meta: f, konten, pesan };
   go(D.route, { tab: 'edit' });
 };
