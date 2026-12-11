@@ -3848,7 +3848,7 @@ const dokView = jenis => async () => {
   if (jenis === 'atp' || jenis === 'prota' || jenis === 'promes') h += '<div class="row wrap"><button type="button" class="btn sm soft" data-act="ambilKalender" data-j="' + jenis + '">' + ic('clock', 'sm') + ' Ambil pekan dari Kalender Pendidikan</button></div>';
   h += ta('mdCat', 'Catatan tambahan (opsional: kondisi siswa, sarana, kearifan lokal)', v.catatan, 2, 600);
   const info = jenis === 'promes' ? 'Promes dihitung otomatis: materi dan JP disebar ke pekan efektif. Tanpa daftar materi, AI akan menyusunnya lebih dulu.' : 'AI menyusun dokumen dalam ' + D.bagian.length + ' bagian' + (D.bagian.length > 1 ? ' (sekitar ' + D.bagian.length * 15 + ' detik)' : '') + '. Isi sedetail mungkin agar hasil sesuai kelas Anda.';
-  return { html: head + tabs + '<div class="card stack"><div class="notice">' + ic('info') + '<div>' + info + '</div></div>' + h + '<div id="mdErr" class="err" hidden></div><div id="modProg" class="small muted" role="status" aria-live="polite"></div><button class="btn" id="mdGo" data-act="dokGen" data-j="' + jenis + '">' + ic('edit', 'sm') + ' ' + D.go + '</button><button class="btn soft" data-act="dokDraft" data-j="' + jenis + '">' + ic('file', 'sm') + ' Simpan draft</button></div>',
+  return { html: head + tabs + '<div class="card stack"><div class="notice">' + ic('info') + '<div>' + info + '</div></div>' + h + '<div id="mdErr" class="err" hidden></div><div id="modProg" class="small muted" role="status" aria-live="polite"></div><button class="btn" id="mdGo" data-act="dokGen" data-j="' + jenis + '">' + ic('edit', 'sm') + ' ' + D.go + '</button><button class="btn soft" data-act="dokDraft" data-j="' + jenis + '">' + ic('file', 'sm') + ' Simpan draft</button><button class="btn soft" id="mdPrompt" data-act="dokGen" data-mode="prompt" data-j="' + jenis + '">' + ic('file', 'sm') + ' Salin prompt untuk AI lain</button></div>',
     after: async () => { $('#mdFase').value = v.fase || faseDari($('#mdKelas').value) || 'E'; $('#mdKelas').oninput = () => { const f = faseDari($('#mdKelas').value); if (f) $('#mdFase').value = f; };
       const cl = $('#mdCp'); if (cl) { const lb = cl.closest('label'); const bx = document.createElement('div'); bx.className = 'row wrap'; bx.style.cssText = 'gap:6px;margin-top:-6px'; bx.innerHTML = '<button type="button" class="btn sm soft" data-act="cpIsi">' + ic('target', 'sm') + ' Isi dari Capaian Pembelajaran</button><button type="button" class="btn sm ghost" data-route="g_cp" data-act="cpBuka">Lihat daftar CP</button>'; lb.after(bx); }
       if (jenis === 'kktp' || jenis === 'rubrik') { const kc = await api('getKktp'), info = () => { const r = kktpRec(kc, $('#mdKelas').value, ($('#mdSem') && $('#mdSem').value === 'Genap') ? 'genap' : semSekarang()), el = $('#kkInfo'); if (!el) return; if (!r) { el.innerHTML = ic('alert') + '<div>Isi kelas yang diawali X, XI, atau XII agar KKTP sekolah dapat dipakai.</div>'; return; } const b = kktpBand(r); el.innerHTML = ic('info') + '<div>KKTP sekolah: <b>' + r.kktp + '</b> · Predikat D ' + b.D + ', C ' + b.C + ', B ' + b.B + ', A ' + b.A + '. ' + (jenis === 'rubrik' ? 'Rubrik menyertakan tabel konversi nilai ke predikat.' : 'Kriteria dibuat selaras dengan rentang ini.') + '</div>'; }; info(); $('#mdKelas').addEventListener('input', info); if ($('#mdSem')) $('#mdSem').onchange = info; } } };
@@ -3866,11 +3866,106 @@ ACT.promesDariProta = () => {
     $('#mdDaftar').value = it.map(r => r.nama + ' | ' + r.jp).join('\n'); if (x.meta.mapel) $('#mdMapel').value = x.meta.mapel; if (x.meta.kelas) $('#mdKelas').value = x.meta.kelas; m.close(); toast('Daftar dari Prota semester ' + sem + ' dimuat', 'ok');
   });
 };
+// Salinan susunPrompt dari api/modul.js (dipakai untuk fitur Salin prompt). Bila prompt di server diubah, ubah juga di sini.
+function susunPromptKlien(o) {
+  const profil = o.pendekatan === 'Pembelajaran Mendalam'
+    ? 'delapan dimensi Profil Lulusan (Keimanan dan Ketakwaan terhadap Tuhan YME, Kewargaan, Penalaran Kritis, Kreativitas, Kolaborasi, Kemandirian, Kesehatan, Komunikasi) dan prinsip pembelajaran mendalam yang berkesadaran (mindful), bermakna (meaningful), dan menggembirakan (joyful)'
+    : 'dimensi Profil Pelajar Pancasila';
+  const sys = 'Anda adalah pakar kurikulum dan pengembang perangkat ajar untuk guru SMA di Indonesia. Tulis dalam Bahasa Indonesia baku yang jelas dan praktis. ' +
+    'Gunakan HANYA format Markdown sederhana: judul (#, ##, ###), daftar berpoin (-), daftar bernomor (1.), teks tebal (**teks**), dan tabel pipa (| a | b |) dengan baris pemisah. ' +
+    'Tulis rumus dan simbol dengan teks biasa (mis. x^2, a/b, akar(x)), tanpa LaTeX, tanpa blok kode, tanpa HTML, tanpa emoji. Di dalam sel tabel jangan memakai karakter | maupun baris baru. ' +
+    'Jangan mengarang sumber, kutipan, tautan, atau data statistik; bila perlu rujukan, sebutkan jenis sumber yang disarankan saja. Jangan menambahkan kalimat pembuka atau penutup di luar isi dokumen.';
+  const dasar = 'Mata pelajaran: ' + o.mapel + '\nKelas/Fase: ' + o.kelas + ' / Fase ' + o.fase +
+    (o.topik ? '\nTopik/materi pokok: ' + o.topik : '') +
+    (o.cp ? '\nCapaian Pembelajaran (dari guru): ' + o.cp : '\nCapaian Pembelajaran: tidak diberikan, rumuskan yang sesuai dengan Capaian Pembelajaran resmi mata pelajaran ini pada fase tersebut') +
+    (o.catatan ? '\nCatatan guru: ' + o.catatan : '');
+  const ctx = o.konteks ? '\n\nKonteks dari bagian sebelumnya (jaga konsistensi, jangan diulang):\n' + o.konteks : '';
+  let tugas = '';
+  if (o.jenis === 'modul') {
+    const ident = dasar + '\nAlokasi: ' + o.pertemuan + ' pertemuan, @ ' + o.jpPer + ' JP, 1 JP = ' + o.menitJp + ' menit (total ' + (o.pertemuan * o.jpPer) + ' JP)' +
+      '\nModel pembelajaran: ' + o.model + '\nPendekatan kurikulum: ' + o.pendekatan + ' (rujuk ' + profil + ')';
+    const T = {
+      1: '# Modul Ajar: ' + o.topik + '\n\nSusun bagian berikut secara lengkap:\n## A. Informasi Umum\n- Tabel identitas modul (penyusun: ' + (o.penyusun || '-') + ', satuan pendidikan: ' + (o.sekolah || '-') + ', mapel, fase/kelas, alokasi waktu, tahun penyusunan dibiarkan "....").\n- Kompetensi awal\n- Dimensi profil yang dikembangkan (pilih yang paling relevan, beri alasan satu kalimat)\n- Sarana dan prasarana\n- Target peserta didik (reguler, kesulitan belajar, pencapaian tinggi)\n- Model pembelajaran yang dipakai dan alasan singkat\n## B. Komponen Inti\n### Tujuan Pembelajaran (3-5 butir terukur dengan kata kerja operasional)\n### Pemahaman Bermakna\n### Pertanyaan Pemantik\n### Persiapan Pembelajaran',
+      2: '## C. Kegiatan Pembelajaran\nUntuk SETIAP pertemuan (1 sampai ' + o.pertemuan + ') buat subjudul "### Pertemuan N: (judul kegiatan)" berisi: tujuan pertemuan, lalu kegiatan Pendahuluan, Inti (uraikan sesuai sintaks model ' + o.model + ', sebut aktivitas guru dan siswa), dan Penutup, masing-masing dengan perkiraan menit; total menit tiap pertemuan harus ' + (o.jpPer * o.menitJp) + '. Sertakan strategi diferensiasi (konten, proses, produk) dan catatan integrasi dimensi profil. Pastikan alur antarpertemuan berurutan dan konkret.',
+      3: '## D. Asesmen\nBuat: ### Asesmen Diagnostik (3-5 pertanyaan beserta cara menindaklanjuti), ### Asesmen Formatif (teknik dan instrumen), ### Asesmen Sumatif dengan 5 soal pilihan ganda (4 opsi, beri kunci jawaban) dan 3 soal uraian (beri pedoman penskoran) yang selaras dengan tujuan pembelajaran, ### Rubrik Penilaian dalam tabel (kriteria x tingkat Sangat Baik/Baik/Cukup/Perlu Bimbingan) untuk produk atau kinerja, dan ### Pedoman Pengolahan Nilai.',
+      4: '## E. Lampiran\nBuat: ### Lembar Kerja Peserta Didik (LKPD) siap pakai dengan petunjuk, langkah kerja, dan pertanyaan, ### Ringkasan Bahan Bacaan untuk Guru dan Siswa (materi inti, padat dan akurat), ### Pengayaan dan Remedial, ### Refleksi Guru dan Peserta Didik (pertanyaan refleksi), ### Glosarium (5-8 istilah), ### Saran Sumber Belajar (jenis sumber saja, tanpa tautan).',
+    };
+    return { sys, user: ident + ctx + '\n\nTugas:\n' + T[o.bagian] };
+  }
+  if (o.jenis === 'atp') {
+    const total = o.jpMinggu * o.pekan;
+    tugas = dasar + '\nAlokasi: ' + o.jpMinggu + ' JP per pekan x ' + o.pekan + ' pekan efektif = ' + total + ' JP per tahun ajaran (fase ' + o.fase + (o.fase === 'F' ? ': untuk kelas XI dan XII, alokasikan alur untuk kelas ' + o.kelas + ' saja' : ': kelas X') + ')\nPendekatan kurikulum: ' + o.pendekatan + ' (rujuk ' + profil + ')\n\nTugas:\n# Alur Tujuan Pembelajaran (ATP)\nBuat satu tabel utama dengan kolom persis: | No | Elemen / Konten | Capaian Pembelajaran | Tujuan Pembelajaran | Materi Pokok | Alokasi (JP) | Dimensi Profil | Asesmen |. Susun 10 sampai 18 baris tujuan pembelajaran yang berurutan secara logis (dari konsep dasar ke kompleks) dan terukur (kata kerja operasional). Jumlah seluruh Alokasi (JP) harus mendekati ' + total + ' JP (sisakan sekitar 10 persen untuk asesmen dan cadangan, tuliskan sebagai baris tersendiri). Setelah tabel, tulis satu baris "Total alokasi: N JP" lalu ringkasan "## Catatan Penggunaan" (3-5 poin: prasyarat, keterkaitan antartujuan, saran asesmen).';
+  } else if (o.jenis === 'lkpd') {
+    tugas = dasar + '\nModel pembelajaran: ' + o.model + '\nPendekatan kurikulum: ' + o.pendekatan + ' (rujuk ' + profil + ')\n\nTugas:\n# LKPD: ' + o.topik + '\nSusun Lembar Kerja Peserta Didik yang siap dicetak untuk kelas ' + o.kelas + ': baris identitas (Nama, Kelas, Kelompok, Tanggal) yang dikosongkan dengan titik-titik, ## Tujuan Pembelajaran, ## Petunjuk Pengerjaan, ## Alat dan Bahan (hanya bila perlu), ## Stimulus (masalah atau fenomena kontekstual), 3 sampai 5 kegiatan bertahap bernomor yang mengikuti sintaks model ' + o.model + ' dengan pertanyaan pemandu dan tabel isian (tabel hanya berisi sel kosong untuk diisi siswa), ## Latihan (3 sampai 5 soal, sebagian HOTS), ## Refleksi (2 sampai 3 pertanyaan), lalu di bagian paling akhir ## Pedoman Jawaban untuk Guru (kunci atau contoh jawaban tiap kegiatan dan latihan).';
+  } else if (o.jenis === 'bahan') {
+    tugas = dasar + '\n\nTugas:\n# Bahan Ajar: ' + o.topik + '\nSusun bahan ajar yang akurat dan padat untuk siswa kelas ' + o.kelas + ' dengan bagian: ## Peta Konsep (daftar bertingkat), ## Uraian Materi (beberapa subjudul ###, definisi, penjelasan, contoh kontekstual), ## Contoh dan Pembahasan (3 contoh soal atau kasus beserta langkah penyelesaian), ## Rangkuman, ## Latihan Mandiri (5 soal beserta kunci jawaban singkat), ## Poin-poin Slide Presentasi (6 sampai 10 slide, tiap slide berupa judul dan 3 butir ringkas), ## Glosarium (5 sampai 8 istilah), ## Rujukan yang Disarankan (jenis sumber saja, tanpa judul atau tautan karangan). Pastikan konsep dan rumus benar.';
+  } else if (o.jenis === 'rubrik') {
+    const kj = o.kktp && o.kmin > o.kktp && o.kmax >= o.kmin ? ' Sertakan ## Konversi Nilai ke Predikat berupa tabel | Nilai | Predikat | Keterangan | dengan persis: D (Belum Tuntas) nilai di bawah ' + o.kktp + '; C (Tuntas dengan Cukup) ' + o.kktp + ' sampai ' + (o.kmin - 1) + '; B (Tuntas dengan Baik) ' + o.kmin + ' sampai ' + o.kmax + '; A (Tuntas dengan Amat Baik) ' + (o.kmax + 1) + ' sampai 100.' : '';
+    tugas = dasar + '\nBentuk penilaian: ' + (o.bentuk || 'Produk / proyek') + '\nJumlah kriteria: ' + o.nKrit + '\n\nTugas:\n# Rubrik Penilaian: ' + o.topik + '\nBuat SATU tabel rubrik dengan kolom persis: | Kriteria | Skor 4 (Sangat Baik) | Skor 3 (Baik) | Skor 2 (Cukup) | Skor 1 (Perlu Bimbingan) | Bobot |, dengan tepat ' + o.nKrit + ' baris kriteria; deskriptor tiap level spesifik, dapat diamati, dan berjenjang. Lalu ## Pedoman Penskoran (skor maksimal dihitung dari bobot dan rumus nilai = skor perolehan / skor maksimal x 100).' + kj + ' Terakhir ## Lembar Penilaian berupa tabel kosong | No | Nama Siswa | (satu kolom per kriteria: K1 dan seterusnya) | Jumlah | Nilai | Predikat | dengan 5 baris kosong, dan satu baris keterangan arti K1 sampai K' + o.nKrit + '.';
+  } else if (o.jenis === 'kktp') {
+    const ranah = 'Predikat D (Belum Tuntas): nilai di bawah ' + o.kktp + '; Predikat C (Tuntas dengan Cukup): ' + o.kktp + ' sampai ' + (o.kmin - 1) + '; Predikat B (Tuntas dengan Baik): ' + o.kmin + ' sampai ' + o.kmax + '; Predikat A (Tuntas dengan Amat Baik): ' + (o.kmax + 1) + ' sampai 100.';
+    tugas = dasar + '\nSemester: ' + o.semester + (o.tahunAjaran ? ' (tahun ajaran ' + o.tahunAjaran + ')' : '') + '\nKKTP sekolah (batas tuntas): ' + o.kktp + '. ' + ranah +
+      (o.daftar ? '\n\nDaftar tujuan pembelajaran dari guru (pakai persis, urutan dan redaksinya jangan diubah):\n' + o.daftar : '') +
+      '\n\nTugas:\n# Kriteria Ketercapaian Tujuan Pembelajaran (KKTP)\nBuat SATU tabel dengan kolom persis: | No | Tujuan Pembelajaran | Belum Tuntas (< ' + o.kktp + ') | Tuntas dengan Cukup (' + o.kktp + ' - ' + (o.kmin - 1) + ') | Tuntas dengan Baik (' + o.kmin + ' - ' + o.kmax + ') | Tuntas dengan Amat Baik (' + (o.kmax + 1) + ' - 100) | Teknik Asesmen |. ' +
+      (o.daftar ? 'Satu baris untuk setiap tujuan dari guru.' : 'Rumuskan 6 sampai 10 tujuan pembelajaran yang sesuai Capaian Pembelajaran dan topik, berurutan sesuai alur belajar.') +
+      ' Tiap sel level berisi deskripsi kriteria yang spesifik, dapat diamati, dan berjenjang: Belum Tuntas menggambarkan capaian yang belum memenuhi, Cukup memenuhi kriteria minimal, Baik memenuhi dengan tepat dan mandiri, Amat Baik melampaui dengan menganalisis, mengevaluasi, atau mengaitkan pada konteks baru. Jangan menulis angka rentang selain yang diberikan. Kolom Teknik Asesmen berisi teknik (mis. tes tertulis, observasi, produk, unjuk kerja). ' +
+      'Setelah tabel tulis "## Catatan Penggunaan" berisi tiga butir: cara menentukan ketuntasan berdasarkan KKTP ' + o.kktp + ', tindak lanjut remedial bagi yang Belum Tuntas, dan pengayaan bagi yang Amat Baik.';
+  } else if (o.jenis === 'prota') {
+    tugas = dasar + '\nAlokasi: ' + o.jpMinggu + ' JP per pekan; Semester 1 = ' + o.pekan1 + ' pekan efektif (' + (o.jpMinggu * o.pekan1) + ' JP); Semester 2 = ' + o.pekan2 + ' pekan efektif (' + (o.jpMinggu * o.pekan2) + ' JP)' +
+      (o.daftar ? '\n\nDaftar tujuan/materi dari guru (urutan dan cakupannya HARUS dipakai, alokasikan JP-nya):\n' + o.daftar : '') +
+      '\n\nTugas:\n# Program Tahunan (Prota)\nBuat tabel dengan kolom persis: | Semester | No | Tujuan Pembelajaran / Materi | Alokasi (JP) | Keterangan |. Kolom Semester diisi 1 atau 2 pada setiap baris. Penomoran No dimulai ulang pada tiap semester. Sertakan baris untuk "Asesmen Tengah Semester", "Asesmen Akhir Semester", dan "Cadangan / Remedial / Pengayaan" pada tiap semester. Jumlah Alokasi (JP) semester 1 harus tepat ' + (o.jpMinggu * o.pekan1) + ' dan semester 2 tepat ' + (o.jpMinggu * o.pekan2) + '. Isi kolom Alokasi hanya dengan angka. Setelah tabel, tulis dua baris "Total JP Semester 1: N" dan "Total JP Semester 2: N".';
+  } else if (o.jenis === 'promes') {
+    const jp = o.jpMinggu * Math.max(1, o.pekan - o.tidakEfektif);
+    tugas = dasar + '\nSemester: ' + o.semester + (o.tahunAjaran ? ' (tahun ajaran ' + o.tahunAjaran + ')' : '') + '\nAlokasi: ' + o.jpMinggu + ' JP per pekan; ' + o.pekan + ' pekan, dengan ' + o.tidakEfektif + ' pekan tidak efektif, sehingga ' + jp + ' JP tersedia' +
+      '\n\nTugas:\nSusun daftar materi/tujuan pembelajaran untuk semester ini sebagai SATU tabel dengan kolom persis: | No | Tujuan Pembelajaran / Materi | Alokasi (JP) |. Urut sesuai alur belajar. Sertakan baris "Asesmen Tengah Semester", "Asesmen Akhir Semester", dan "Cadangan / Remedial / Pengayaan". Jumlah Alokasi (JP) harus tepat ' + jp + '. Kolom Alokasi hanya angka. Jangan menulis apa pun selain tabel itu.';
+  } else if (o.jenis === 'soal') {
+    const lv = o.level === 'Dominan HOTS' ? 'sekitar 60 persen soal HOTS (C4-C6), sisanya MOTS' : o.level === 'Dasar (LOTS)' ? 'dominan LOTS (C1-C2) dengan sedikit MOTS' : 'campuran: kira-kira 30 persen LOTS (C1-C2), 40 persen MOTS (C3), 30 persen HOTS (C4-C6)';
+    const opsHuruf = o.opsi === 5 ? 'A, B, C, D, E' : 'A, B, C, D';
+    const head = dasar + '\nJenis asesmen: ' + o.jenisAsesmen + '\nKomposisi: ' + o.nPG + ' soal pilihan ganda (' + o.opsi + ' opsi: ' + opsHuruf + ') dan ' + o.nUraian + ' soal uraian\nLevel kognitif: ' + lv;
+    tugas = o.bagian === 1
+      ? head + '\n\nTugas:\n# Bank Soal: ' + o.topik + '\n## Kisi-kisi\nTabel dengan kolom persis: | No | Tujuan Pembelajaran / Indikator | Level Kognitif | Bentuk | No. Soal |, mencakup SEMUA soal (PG dan uraian, nomor uraian dilanjutkan setelah PG).' + (o.nPG ? '\n## Soal Pilihan Ganda\nBuat tepat ' + o.nPG + ' soal bernomor 1 sampai ' + o.nPG + '. Tiap soal: pertanyaan (sertakan stimulus/konteks pendek untuk soal HOTS), lalu opsi ' + opsHuruf + ' masing-masing di baris sendiri dengan format "A. ...". Pengecoh harus masuk akal dan panjang opsi seimbang; sebar kunci jawaban secara acak.\n## Kunci Jawaban Pilihan Ganda\nTabel | No | Kunci | Level | Pembahasan Singkat |.' : '') + '\nHanya buat bagian di atas; soal uraian dikerjakan pada tahap berikutnya.'
+      : head + '\n\nTugas:\n' + (o.nUraian ? '## Soal Uraian\nBuat tepat ' + o.nUraian + ' soal uraian bernomor ' + (o.nPG + 1) + ' sampai ' + (o.nPG + o.nUraian) + ', selaras dengan kisi-kisi. Sertakan stimulus bila perlu.\n## Pedoman Penskoran Uraian\nUntuk tiap soal uraian: jawaban/kunci singkat dan tabel rubrik skor | Kriteria | Skor |, dengan skor maksimum jelas.\n' : '') + '## Pedoman Penilaian\nRumus nilai akhir (jumlah skor PG dan uraian, bobot) dalam daftar singkat.' + (o.nUraian ? '' : ' Tidak ada soal uraian; tulis hanya pedoman penilaian pilihan ganda.');
+  }
+  return { sys, user: tugas + ctx };
+}
+
+const promptGabung = (o, jumlah) => {
+  const p = []; for (let b = 1; b <= jumlah; b++) p.push(susunPromptKlien(Object.assign({}, o, { bagian: b, konteks: '' })));
+  const sys = p[0].sys, pisah = '\n\nTugas:\n';
+  let tugas;
+  if (jumlah === 1) tugas = p[0].user;
+  else tugas = p[0].user + p.slice(1).map((x, i) => { const k = x.user.indexOf(pisah); return '\n\n--- LANJUTAN (bagian ' + (i + 2) + ' dari ' + jumlah + ', tulis berurutan setelah bagian sebelumnya sebagai satu dokumen yang utuh) ---\n' + (k > -1 ? x.user.slice(k + pisah.length) : x.user); }).join('');
+  return 'PERAN DAN ATURAN\n' + sys + '\n\nDATA DAN TUGAS\n' + tugas + '\n\nCATATAN PENTING: tulis seluruh hasil dalam satu balasan tanpa kalimat pembuka atau penutup. Bila balasan terpotong, saya akan mengetik "lanjutkan"; teruskan tepat dari bagian yang terpotong.';
+};
+const bersihKode = t => String(t || '').replace(/\r/g, '').replace(/^\s*```[a-z]*\s*\n/i, '').replace(/\n\s*```\s*$/i, '').trim();
 const mdForm = jenis => {
   const g = id => { const e = $(id); return e ? e.value.trim() : ''; }, n = (id, d) => { const e = $(id); return e ? parseInt(e.value, 10) : d; };
   return { jenis, mapel: g('#mdMapel'), kelas: g('#mdKelas'), fase: $('#mdFase').value, topik: g('#mdTopik'), cp: g('#mdCp'), catatan: g('#mdCat'), daftar: g('#mdDaftar'), tahunAjaran: g('#mdTA'), pendekatan: g('#mdPend') || 'Kurikulum Merdeka', model: g('#mdModel') || MODUL_MODEL[0],
     pertemuan: n('#mdPert', 2), jpPer: n('#mdJp', 2), menitJp: n('#mdMenit', 45), jpMinggu: n('#mdJpm', 3), pekan: n('#mdPekan', jenis === 'promes' ? 20 : 36), pekan1: n('#mdPekan1', 18), pekan2: n('#mdPekan2', 18), semester: g('#mdSem') || 'Ganjil', tidak: g('#mdTidak'),
     bentuk: g('#mdBentuk'), nKrit: n('#mdKrit', 5), nPG: n('#mdNpg', 10), nUraian: n('#mdNur', 3), opsi: n('#mdOpsi', 4), level: g('#mdLevel') || MODUL_LEVEL[0], jenisAsesmen: g('#mdAses') || MODUL_ASES[0] };
+};
+const dokPromptModal = (jenis, f, daftar, base) => {
+  const D = DOK[jenis], teks = promptGabung(base, jenis === 'promes' && daftar.length ? 1 : D.bagian.length);
+  const m = modal('<h3 style="font-size:17px;font-weight:700">Prompt untuk AI lain</h3><div class="small muted" style="margin:4px 0 10px">Langkah 1: salin prompt ini, tempel di Gemini, Claude, Grok, atau ChatGPT pada akun Anda sendiri. Jangan menambahkan data pribadi siswa.</div>' +
+    '<textarea class="inp" id="pmTeks" rows="9" readonly style="width:100%;font-size:12.5px">' + esc(teks) + '</textarea><div class="small muted" style="margin-top:4px">' + teks.length + ' karakter</div>' +
+    '<div class="row wrap" style="gap:6px;margin:8px 0 14px"><button class="btn" id="pmSalin">' + ic('check', 'sm') + ' Salin prompt</button><a class="btn soft" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini</a><a class="btn soft" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Claude</a><a class="btn soft" href="https://grok.com" target="_blank" rel="noopener noreferrer">Grok</a><a class="btn soft" href="https://chatgpt.com" target="_blank" rel="noopener noreferrer">ChatGPT</a></div>' +
+    '<div class="small muted" style="margin-bottom:4px">Langkah 2 (opsional): tempel hasil dari AI lain agar bisa disunting, disimpan, dicetak PDF, atau diunduh Word di sini.</div>' +
+    '<textarea class="inp" id="pmHasil" rows="7" placeholder="Tempel hasil dari AI lain di sini" style="width:100%"></textarea><div id="pmErr" class="notice bad" hidden style="margin-top:8px"></div>' +
+    '<div class="row wrap" style="margin-top:12px;gap:6px;justify-content:flex-end"><button class="btn ghost" data-close>Tutup</button><button class="btn" id="pmBuka">' + ic('edit', 'sm') + ' Buka di editor</button></div>');
+  m.$('#pmSalin').onclick = async () => { try { await navigator.clipboard.writeText(teks); toast('Prompt disalin', 'ok'); } catch (e) { const t = m.$('#pmTeks'); t.focus(); t.select(); toast('Pilih teks lalu salin manual (Ctrl+C)', 'info'); } };
+  m.$('#pmTeks').onfocus = e => e.target.select();
+  m.$('#pmBuka').onclick = () => {
+    const er = m.$('#pmErr'), bad = t => { er.textContent = t; er.hidden = false; }; er.hidden = true;
+    let konten = bersihKode(m.$('#pmHasil').value); if (konten.length < 20) return bad('Tempel hasil dari AI lain terlebih dulu.');
+    if (jenis === 'promes') {
+      let dl = daftar; if (!dl.length) { const rows = mdBaris(konten).filter(r => r.length >= 3 && parseInt(r[r.length - 1], 10) > 0); dl = rows.map(r => ({ nama: r[1], jp: parseInt(r[r.length - 1], 10) })); }
+      if (!dl.length) return bad('Hasil tidak berupa tabel materi yang terbaca (kolom No | Materi | JP).');
+      konten = promesMd(f, dl, S.user.nama);
+    }
+    if (konten.length > 60000) return bad('Hasil terlalu panjang (maksimal 60.000 karakter).');
+    S.cache.mod = { id: '', jenis, judul: D.judul(f).slice(0, 120), meta: f, konten, pesan: 'Hasil ini dari AI di luar aplikasi. Periksa kesesuaian Capaian Pembelajaran, ketepatan materi dan angka sebelum dipakai.' };
+    m.close(); go(D.route, { tab: 'edit' });
+  };
 };
 ACT.dokDraft = async el => {
   const jenis = el.dataset.j, D = DOK[jenis], f = mdForm(jenis), err = $('#mdErr'); (S.cache.modForm = S.cache.modForm || {})[jenis] = f;
@@ -3901,6 +3996,7 @@ ACT.dokGen = async el => {
   if (e1) return bad(e1);
   f.tidakList = jenis === 'promes' ? pekanList(f.tidak, f.pekan) : []; f.tidakEfektif = f.tidakList.length;
   let daftar = []; if (jenis === 'promes' && f.daftar) { daftar = parseDaftar(f.daftar); if (!daftar.length) return bad('Daftar materi tidak terbaca. Tulis satu per baris dengan format "Materi | JP".'); }
+  if (el.dataset.mode === 'prompt') return dokPromptModal(jenis, f, daftar, Object.assign({}, f, { sekolah: (S.pub || {}).namaSekolah || '', penyusun: S.user.nama }));
   const btn = $('#mdGo'), pr = $('#modProg'); btn.disabled = true; const base = Object.assign({}, f, { sekolah: (S.pub || {}).namaSekolah || '', penyusun: S.user.nama }), hasil = []; let konteks = '', gagal = '';
   if (!(jenis === 'promes' && daftar.length)) for (let b = 1; b <= D.bagian.length; b++) {
     pr.textContent = 'Menyusun bagian ' + b + ' dari ' + D.bagian.length + ': ' + D.bagian[b - 1] + '...';
@@ -3910,10 +4006,10 @@ ACT.dokGen = async el => {
   btn.disabled = false; pr.textContent = '';
   let konten = hasil.join('\n\n'), pesan = '';
   if (jenis === 'promes') {
-    if (!daftar.length) { if (!hasil.length) return bad((gagal || 'Gagal menghubungi AI.') + ' Tekan Simpan draft agar isian tidak hilang, lalu coba lagi nanti.'); const rows = mdBaris(hasil[0]).filter(r => r.length >= 3 && parseInt(r[r.length - 1], 10) > 0); daftar = rows.map(r => ({ nama: r[1], jp: parseInt(r[r.length - 1], 10) })); if (!daftar.length) return bad('Hasil AI tidak berupa tabel materi yang terbaca. Coba lagi.'); }
+    if (!daftar.length) { if (!hasil.length) return bad((gagal || 'Gagal menghubungi AI.') + ' Pilihan: tekan Simpan draft, atau Salin prompt untuk AI lain (Gemini, Claude, Grok) lalu tempel hasilnya di sini.'); const rows = mdBaris(hasil[0]).filter(r => r.length >= 3 && parseInt(r[r.length - 1], 10) > 0); daftar = rows.map(r => ({ nama: r[1], jp: parseInt(r[r.length - 1], 10) })); if (!daftar.length) return bad('Hasil AI tidak berupa tabel materi yang terbaca. Coba lagi.'); }
     konten = promesMd(f, daftar, S.user.nama);
   } else {
-    if (!hasil.length) return bad((gagal || 'Gagal menghubungi AI.') + ' Tekan Simpan draft agar isian tidak hilang, lalu coba lagi nanti.');
+    if (!hasil.length) return bad((gagal || 'Gagal menghubungi AI.') + ' Pilihan: tekan Simpan draft, atau Salin prompt untuk AI lain (Gemini, Claude, Grok) lalu tempel hasilnya di sini.');
     if (jenis !== 'soal') { const idn = '\n\n- Mata pelajaran: ' + f.mapel + '\n- Kelas / Fase: ' + f.kelas + ' / Fase ' + f.fase + '\n- Penyusun: ' + S.user.nama + ((S.pub || {}).namaSekolah ? '\n- Satuan pendidikan: ' + S.pub.namaSekolah : '') + (f.tahunAjaran ? '\n- Tahun ajaran: ' + f.tahunAjaran : ''); if (jenis !== 'modul') konten = konten.replace(/^(#\s.*)$/m, '$1' + idn); }
     pesan = gagal ? 'Hanya ' + hasil.length + ' dari ' + D.bagian.length + ' bagian yang berhasil dibuat. ' + gagal + ' Anda dapat menyunting hasil ini, atau menekan Buat ulang.' : '';
   }
