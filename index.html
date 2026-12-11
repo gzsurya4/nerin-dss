@@ -1426,6 +1426,7 @@ async function buildFireDB() {
   const D = (p, i) => doc(db, p, i), C = p => collection(db, p);
   const ms = t => (t && t.toMillis ? t.toMillis() : 0);
   const rows = async q => (await getDocs(q)).docs.map(d => Object.assign({ id: d.id }, d.data()));
+  const modulSemua = async () => (await rows(query(C('modulAjar'), where('guruId', '==', S.user.userId)))).map(x => ({ id: x.id, judul: x.judul || '', jenis: x.jenis || 'modul', meta: x.meta || {}, konten: x.konten || '', createdAt: ms(x.createdAt), updatedAt: ms(x.updatedAt) })).sort((a, b) => b.updatedAt - a.updatedAt);
   const curUid = () => (auth.currentUser ? auth.currentUser.uid : '');
   const uc = { t: 0, list: null };
   const invUsers = () => { uc.t = 0; uc.list = null; };
@@ -1695,9 +1696,8 @@ async function buildFireDB() {
       for (let i = 0; i < valid.length; i += 400) { const b = writeBatch(db); valid.slice(i, i + 400).forEach(v => b.set(D('mapel', newId('M')), v)); await b.commit(); }
       log('IMPOR_MAPEL', valid.length + ' berhasil'); return { berhasil: valid.length, dilewati: skip, pesan };
     },
-    async listModulSemua() { return (await rows(query(C('modulAjar'), where('guruId', '==', S.user.userId)))).map(x => ({ id: x.id, judul: x.judul || '', jenis: x.jenis || 'modul', meta: x.meta || {}, konten: x.konten || '', createdAt: ms(x.createdAt), updatedAt: ms(x.updatedAt) })).sort((a, b) => b.updatedAt - a.updatedAt); },
-    async listModul() { return (await this.listModulSemua()).filter(x => !x.meta.draft); },
-    async listDraft(j) { return (await this.listModulSemua()).filter(x => x.meta.draft && x.jenis === j); },
+    async listModul() { return (await modulSemua()).filter(x => !x.meta.draft); },
+    async listDraft(j) { return (await modulSemua()).filter(x => x.meta.draft && x.jenis === j); },
     async saveModul(d) {
       const v = cekModul(d);
       if (d.id) { await setDoc(D('modulAjar', d.id), { judul: v.judul, meta: v.meta, konten: v.konten, updatedAt: serverTimestamp() }, { merge: true }); return { id: d.id }; }
