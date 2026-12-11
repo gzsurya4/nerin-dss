@@ -1104,7 +1104,7 @@ const MockDB = (() => {
   const kelas = [{ kelasId: 'K1', namaKelas: 'X-1', waliKelasId: 'walikelas', tahunAjaran: '2026/2027' }];
   const mapel = [{ mapelId: 'M1', kode: 'MTK', nama: 'Matematika', kelompok: 'Umum' }, { mapelId: 'M2', kode: 'BIN', nama: 'Bahasa Indonesia', kelompok: 'Umum' }, { mapelId: 'M3', kode: 'IPA', nama: 'Ilmu Pengetahuan Alam', kelompok: 'Umum' }];
   const pengampu = [{ id: 'K1_M1', kelasId: 'K1', mapelId: 'M1', guruId: 'guru', jp: 4 }, { id: 'K1_M2', kelasId: 'K1', mapelId: 'M2', guruId: 'walikelas', jp: 4 }, { id: 'K1_M3', kelasId: 'K1', mapelId: 'M3', guruId: 'guru', jp: 3 }];
-  let umum = umumDefault(), kktpCfg = kktpDefault(), kalCfg = kalDefault(); const modulM = []; let modulN = 0;
+  let umum = umumDefault(), kktpCfg = kktpDefault(), kalCfg = kalDefault(), cpOv = {}; const modulM = []; let modulN = 0;
   const jmIzin = d => { const u = S.user; if (!u) throw new Error('Anda tidak memiliki akses ke fitur ini.'); if (u.role === 'admin') return; const pg = pengampu.find(x => x.kelasId === d.kelasId && x.mapelId === d.mapelId); if (!(isGuru(u) && pg && pg.guruId === u.userId)) throw new Error('Anda hanya dapat mengatur jadwal mapel yang Anda ampu.'); };
   const jadwalM = [{ id: 'K1_1_1', kelasId: 'K1', mapelId: 'M1', hari: 1, jamMulai: 1, jamSelesai: 2 }, { id: 'K1_3_3', kelasId: 'K1', mapelId: 'M1', hari: 3, jamMulai: 3, jamSelesai: 4 }, { id: 'K1_2_1', kelasId: 'K1', mapelId: 'M2', hari: 2, jamMulai: 1, jamSelesai: 2 }];
   const sesi = [{ id: kemarin + '_K1_M1_1-2', tanggal: kemarin, kelasId: 'K1', mapelId: 'M1', mapelNama: 'Matematika', guruId: 'guru', guruNama: 'Budi Santoso, S.Pd.', jam: '1-2', materi: 'Persamaan linear', siswa: { siswa: 'A', '2610002': 'H' } }];
@@ -1231,6 +1231,8 @@ const MockDB = (() => {
     },
     async saveJadwalMengajar(d) { jmIzin(d); const r = cekJadwalMengajar(d, jadwalM, pengampu, umum.hari); jadwalM.push(r); return r; },
     async deleteJadwalMengajar(id) { const i = jadwalM.findIndex(x => x.id === id); if (i > -1) { jmIzin(jadwalM[i]); jadwalM.splice(i, 1); } },
+    async getCp() { return JSON.parse(JSON.stringify(cpOv)); },
+    async saveCp(x) { need('admin'); cpOv = cpNormOv(x); return JSON.parse(JSON.stringify(cpOv)); },
     async getKalender() { return JSON.parse(JSON.stringify(kalCfg)); },
     async saveKalender(d) { need('admin'); kalCfg = normKalender(d); return JSON.parse(JSON.stringify(kalCfg)); },
     async getKktp() { return JSON.parse(JSON.stringify(kktpCfg)); },
@@ -1708,6 +1710,8 @@ async function buildFireDB() {
       if (!r.ok) throw new Error(j.error || 'Server AI belum tersedia (' + r.status + '). Pastikan fungsi /api/modul sudah dipasang di Vercel.'); return j;
     },
     async listJadwalMengajar() { return (await rows(C('jadwalMengajar'))).map(x => ({ id: x.id, kelasId: x.kelasId, mapelId: x.mapelId, hari: x.hari, jamMulai: x.jamMulai, jamSelesai: x.jamSelesai })); },
+    async getCp() { try { const x = await getDoc(D('settings', 'cp')); return x.exists() ? cpNormOv(x.data().items) : {}; } catch (e) { return {}; } },
+    async saveCp(x) { const v = cpNormOv(x); await setDoc(D('settings', 'cp'), { items: v }); return v; },
     async getKalender() { try { const x = await getDoc(D('settings', 'kalender')); return x.exists() ? normKalender(x.data()) : kalDefault(); } catch (e) { return kalDefault(); } },
     async saveKalender(d) { const v = normKalender(d); await setDoc(D('settings', 'kalender'), v); return v; },
     async getKktp() { try { const x = await getDoc(D('settings', 'kktp')); return x.exists() ? normKktp(x.data()) : kktpDefault(); } catch (e) { return kktpDefault(); } },
@@ -2053,7 +2057,7 @@ const NAV_ADMIN = [
   ['a_dash', 'Dashboard', 'grid', 'm'],
   ['#', 'Data Master'], ['a_kelas', 'Data Kelas', 'book'], ['a_siswa', 'Data Siswa', 'users'], ['a_guru', 'Data Guru', 'user'], ['a_wali', 'Data Wali Kelas', 'shield'], ['a_mapel', 'Mata Pelajaran', 'file'],
   ['#', 'Absensi Siswa'], ['a_laporan', 'Laporan Absensi', 'chart', 'm'], ['a_izin', 'Izin/Sakit', 'file', 'm'],
-  ['#', 'Administrasi Kelas'], ['a_jadwalmengajar', 'Jadwal Mengajar', 'clock'], ['a_kalender', 'Kalender Pendidikan', 'clock'], ['a_absenkelas', 'Absensi Kelas', 'clock'], ['a_nilai', 'Nilai & Leger', 'chart'], ['a_jurnal', 'Jurnal Mengajar', 'book'], ['a_bimbingan', 'Bimbingan Wali', 'users'],
+  ['#', 'Administrasi Kelas'], ['a_jadwalmengajar', 'Jadwal Mengajar', 'clock'], ['a_kalender', 'Kalender Pendidikan', 'clock'], ['a_cp', 'Capaian Pembelajaran', 'target'], ['a_absenkelas', 'Absensi Kelas', 'clock'], ['a_nilai', 'Nilai & Leger', 'chart'], ['a_jurnal', 'Jurnal Mengajar', 'book'], ['a_bimbingan', 'Bimbingan Wali', 'users'],
   ['#', 'Catatan Kedisiplinan'], ['a_pelanggaran', 'Laporan Pelanggaran', 'alert', ''], ['a_pernyataan', 'Surat Pernyataan', 'file', ''], ['a_panggilan', 'Surat Panggilan Ortu', 'file', ''],
   ['#', 'Sistem'], ['a_setting', 'Pengaturan', 'gear', 'm'], ['profil', 'Profil', 'user']
 ];
@@ -2061,7 +2065,7 @@ function navGuru(u) {
   const wali = isWaliU(u), n = [['g_dash', 'Beranda', 'home', 'm'], ['#', 'Administrasi Kelas'], ['g_absenkelas', 'Absensi Kelas', 'clock', 'm'], ['g_nilai', 'Nilai & Leger', 'chart'], ['g_jurnal', 'Jurnal Mengajar', 'book']];
   n.splice(2, 0, ['g_jadwal', 'Jadwal Mengajar', 'clock', 'm']);
   if (wali) n.push(['g_bimbingan', 'Bimbingan Wali', 'users'], ['#', 'Absensi Siswa (Kelas Wali)'], ['w_dash', 'Kehadiran Kelas', 'users', 'm'], ['w_izin', 'Izin/Sakit', 'file'], ['w_rekap', 'Rekap', 'chart']);
-  n.push(['#', 'Modul Ajar'], ['g_modul', 'Generator Modul Ajar', 'edit', ''], ['g_atp', 'ATP', 'target', ''], ['g_kktp', 'KKTP', 'check', ''], ['g_prota', 'Prota', 'grid', ''], ['g_promes', 'Promes', 'file', ''], ['g_kalender', 'Kalender Pendidikan', 'clock', ''], ['g_bahan', 'Bahan Ajar', 'book', ''], ['g_lkpd', 'LKPD', 'edit', ''], ['g_rubrik', 'Rubrik Penilaian', 'check', ''], ['g_soal', 'Bank Soal', 'book', ''], ['g_perangkat', 'Perangkat Ajar', 'file', '']);
+  n.push(['#', 'Modul Ajar'], ['g_cp', 'Capaian Pembelajaran', 'target', ''], ['g_modul', 'Generator Modul Ajar', 'edit', ''], ['g_atp', 'ATP', 'target', ''], ['g_kktp', 'KKTP', 'check', ''], ['g_prota', 'Prota', 'grid', ''], ['g_promes', 'Promes', 'file', ''], ['g_kalender', 'Kalender Pendidikan', 'clock', ''], ['g_bahan', 'Bahan Ajar', 'book', ''], ['g_lkpd', 'LKPD', 'edit', ''], ['g_rubrik', 'Rubrik Penilaian', 'check', ''], ['g_soal', 'Bank Soal', 'book', ''], ['g_perangkat', 'Perangkat Ajar', 'file', '']);
   n.push(['#', 'Evaluasi Belajar'], ['g_analisis', 'Analisis Nilai', 'chart', ''], ['g_butir', 'Analisis Butir Soal', 'target', '']);
   n.push(['#', 'Kedisiplinan'], ['g_pelanggaran', 'Catat Pelanggaran', 'alert', '']);
   if (isBKU(u)) n.push(['g_bk', 'Laporan Pelanggaran', 'alert', '']);
@@ -3336,7 +3340,284 @@ const DOK = {
   promes: { route: 'g_promes', nama: 'Program Semester (Promes)', sub: 'Matriks alokasi waktu per pekan efektif. Pekan dihitung otomatis dari daftar materi dan JP.', tab: ['Buat Promes', 'Promes Saya'], go: 'Buat Promes', bagian: ['Daftar materi dan alokasi'], judul: f => 'Promes ' + f.semester + ' ' + f.mapel + ' Kelas ' + f.kelas, kop: 'Program Semester', lebar: true, ttd: true },
   soal: { route: 'g_soal', nama: 'Bank Soal', sub: 'Buat kisi-kisi, soal pilihan ganda dan uraian beserta kunci, lalu simpan ke bank soal Anda.', tab: ['Buat Soal', 'Bank Soal'], go: 'Buat soal dengan AI', bagian: ['Kisi-kisi dan soal pilihan ganda', 'Soal uraian dan pedoman penskoran'], judul: f => 'Soal ' + f.mapel + ' ' + f.kelas + ' - ' + f.topik, kop: 'Bank Soal', lebar: false, ttd: false },
 };
+const CP_DATA = [
+ {
+  "id": "agama",
+  "nama": "Pendidikan Agama dan Budi Pekerti",
+  "g": "Umum (Wajib)",
+  "al": [
+   "agama",
+   "pai",
+   "budi pekerti",
+   "pabp"
+  ],
+  "e": "Peneguhan akidah/keimanan dan pembiasaan ibadah; literasi kontekstual kitab suci dan hadis; pemahaman fikih/hukum praktis; internalisasi akhlak pribadi dan sosial; toleransi keberagamaan serta aksi peduli lingkungan hidup.",
+  "f": "Penerapan nilai ibadah dalam etika profesi dan sosial; kajian kritis sejarah peradaban dan kontribusi tokoh keagamaan; komitmen moderasi beragama di ruang publik global; kepeloporan konservasi alam dan kemanusiaan berbasis nilai religius.",
+  "pil": false
+ },
+ {
+  "id": "pancasila",
+  "nama": "Pendidikan Pancasila",
+  "g": "Umum (Wajib)",
+  "al": [
+   "pancasila",
+   "pkn",
+   "ppkn",
+   "kewarganegaraan"
+  ],
+  "e": "Mengkaji dinamika perumusan Pancasila dan gagasan para pendiri bangsa; mengkaji kedudukan Pancasila sebagai dasar negara dan ideologi terbuka; mengidentifikasi hierarki peraturan perundang-undangan; membangun kepatuhan hukum dan norma dalam kehidupan sehari-hari.",
+  "f": "Menganalisis keterkaitan organis antarsila Pancasila; mengkaji dinamika pelaksanaan UUD NRI Tahun 1945; mengevaluasi praktik demokrasi deliberatif di era keterbukaan informasi; menganalisis kasus pelanggaran hak dan pengingkaran kewajiban warga negara serta solusi penegakannya.",
+  "pil": false
+ },
+ {
+  "id": "bindo",
+  "nama": "Bahasa Indonesia",
+  "g": "Umum (Wajib)",
+  "al": [
+   "bahasa indonesia",
+   "b indonesia",
+   "b. indonesia",
+   "b.indonesia"
+  ],
+  "e": "Menyimak, membaca, dan memirsa teks informasi dan sastra secara kritis; menyajikan gagasan terstruktur melalui teks eksposisi, anekdot, laporan hasil observasi, dan negosiasi; menyusun karya sastra sederhana (puisi/cerpen).",
+  "f": "Mengevaluasi akurasi dan bias argumen dalam gelar wicara, siniar, dan teks editorial; menyusun karya tulis ilmiah dengan kaidah sitasi akademik valid; menyajikan presentasi persuasif multimodal; mengapresiasi dan memproduksi kritik sastra serta esai analitis.",
+  "pil": false
+ },
+ {
+  "id": "bing",
+  "nama": "Bahasa Inggris",
+  "g": "Umum (Wajib)",
+  "al": [
+   "bahasa inggris",
+   "b inggris",
+   "b. inggris",
+   "b.inggris",
+   "english"
+  ],
+  "e": "Memahami intisari teks lisan dan tulis deskriptif, naratif, prosedur, dan recount; berpartisipasi aktif dalam dialog transaksional maupun interpersonal formal dan nonformal tingkat menengah.",
+  "f": "Menganalisis makna tersirat, nada, dan perspektif dalam teks eksposisi analitis, diskusi, dan ulasan multimodal; menyusun teks argumentatif tertulis; menyampaikan presentasi berbasis data dan riset secara lancar dan akurat.",
+  "pil": false
+ },
+ {
+  "id": "mtk",
+  "nama": "Matematika (Umum)",
+  "g": "Umum (Wajib)",
+  "al": [
+   "matematika"
+  ],
+  "e": "Bilangan berpangkat (eksponen) dan logaritma; barisan dan deret (aritmetika dan geometri); Sistem Persamaan Linear Tiga Variabel (SPLTV); Sistem Pertidaksamaan Linear Dua Variabel (SPtLDV); persamaan dan fungsi kuadrat dasar; trigonometri dasar (segitiga siku-siku).",
+  "f": "Matematika finansial (bunga tunggal, bunga majemuk, anuitas); aljabar matriks dan operasinya; fungsi komposisi dan fungsi invers; transformasi fungsi; geometri analitik lingkaran (persamaan lingkaran dan garis singgung); statistika bivariat (diagram pencar, regresi linear, korelasi).",
+  "pil": false
+ },
+ {
+  "id": "pjok",
+  "nama": "Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)",
+  "g": "Umum (Wajib)",
+  "al": [
+   "pjok",
+   "penjas",
+   "jasmani",
+   "olahraga"
+  ],
+  "e": "Menerapkan keterampilan gerak spesifik dalam olahraga permainan, atletik, dan bela diri; merancang program kebugaran jasmani pribadi; memahami dasar pencegahan cedera dan pola hidup sehat.",
+  "f": "Mengevaluasi dan memodifikasi taktik serta strategi gerak tim/individu; menginternalisasi nilai sportivitas (fair play) dan kepemimpinan; mengadvokasi gaya hidup aktif berkelanjutan, pencegahan perilaku berisiko, dan kesehatan mental di komunitas.",
+  "pil": false
+ },
+ {
+  "id": "fisika",
+  "nama": "Fisika",
+  "g": "Ilmu Alam & Sosial",
+  "al": [
+   "fisika"
+  ],
+  "e": "Hakikat fisika, pengukuran dan ketidakpastian, metode ilmiah, energi terbarukan dan dampaknya terhadap krisis iklim global (disajikan kontekstual lintas tema IPA).",
+  "f": "Kinematika gerak lurus dan melingkar, dinamika rotasi, hukum gravitasi Newton, fluida statis dan dinamis, termodinamika, gelombang mekanik dan bunyi, optik fisis, listrik bolak-balik (AC), fisika modern, dan radioaktivitas.",
+  "pil": false
+ },
+ {
+  "id": "kimia",
+  "nama": "Kimia",
+  "g": "Ilmu Alam & Sosial",
+  "al": [
+   "kimia"
+  ],
+  "e": "Struktur atom dasar, konfigurasi elektron, tabel periodik unsur, ikatan kimia sederhana, prinsip kimia hijau (green chemistry) dalam solusi pencemaran lingkungan.",
+  "f": "Stoikiometri larutan, termokimia, kinetika reaksi, kesetimbangan kimia, asam-basa dan larutan penyangga, hidrolisis garam, koloid, sifat koligatif larutan, elektrokimia, kimia karbon (senyawa organik dan makromolekul).",
+  "pil": false
+ },
+ {
+  "id": "biologi",
+  "nama": "Biologi",
+  "g": "Ilmu Alam & Sosial",
+  "al": [
+   "biologi"
+  ],
+  "e": "Keanekaragaman hayati Indonesia, bioteknologi dasar ramah lingkungan, interaksi ekosistem, analisis perubahan lingkungan dan pelestarian spesies lokal.",
+  "f": "Fisiologi sel dan transpor membran, metabolisme seluler (katabolisme dan anabolisme respirasi-fotosintesis), genetika dan pola pewarisan sifat Mendel, bioteknologi modern, serta teori dan mekanisme evolusi biologis.",
+  "pil": false
+ },
+ {
+  "id": "sosiologi",
+  "nama": "Sosiologi",
+  "g": "Ilmu Alam & Sosial",
+  "al": [
+   "sosiologi"
+  ],
+  "e": "Fungsi sosiologi dalam mengamati realitas masyarakat, individu dan kelompok, interaksi sosial, pembentukan identitas, dan penyimpangan sosial tingkat awal.",
+  "f": "Struktur sosial dan stratifikasi, diferensiasi sosial, dinamika konflik dan rekonsiliasi sosial, integrasi masyarakat majemuk, ketimpangan sosial akibat globalisasi, serta perencanaan riset aksi komunitas.",
+  "pil": false
+ },
+ {
+  "id": "ekonomi",
+  "nama": "Ekonomi",
+  "g": "Ilmu Alam & Sosial",
+  "al": [
+   "ekonomi"
+  ],
+  "e": "Kelangkaan sumber daya, biaya peluang, prinsip dasar ekonomi konsumen dan produsen, pasar dan terbentuknya harga keseimbangan, serta sistem pembayaran digital.",
+  "f": "Teori pendapatan nasional, pertumbuhan dan pembangunan ekonomi, ketenagakerjaan, inflasi dan indeks harga, kebijakan moneter dan fiskal, perdagangan internasional, neraca pembayaran, dan akuntansi dasar perusahaan jasa/dagang.",
+  "pil": false
+ },
+ {
+  "id": "geografi",
+  "nama": "Geografi",
+  "g": "Ilmu Alam & Sosial",
+  "al": [
+   "geografi"
+  ],
+  "e": "Konsep dasar geografi, pendekatan dan prinsip geografi, penginderaan jauh, interpretasi peta rupa bumi, serta analisis dinamika litosfer dan atmosfer.",
+  "f": "Dinamika biosfer dan persebaran flora-fauna dunia, antroposfer dan kependudukan, mitigasi bencana alam wilayah kepulauan, perencanaan tata ruang wilayah dan kota, serta analisis Sistem Informasi Geografis (SIG).",
+  "pil": false
+ },
+ {
+  "id": "sejarah",
+  "nama": "Sejarah",
+  "g": "Ilmu Alam & Sosial",
+  "al": [
+   "sejarah"
+  ],
+  "e": "Pengantar ilmu sejarah, historiografi, konsep ruang-waktu dan diakronik-sinkronik, serta corak kehidupan manusia purba dan masa praaksara di kepulauan Indonesia.",
+  "f": "Sejarah peradaban maritim kuno (Hindu-Buddha dan Islam di Nusantara), kolonialisme dan imperialisme Eropa, pergerakan kebangsaan Indonesia, revolusi kemerdekaan, masa Orde Lama, Orde Baru, hingga dinamika Reformasi.",
+  "pil": false
+ },
+ {
+  "id": "mtkl",
+  "nama": "Matematika Tingkat Lanjut",
+  "g": "Kejuruan, Teknologi & Seni",
+  "al": [
+   "matematika lanjut",
+   "matematika tingkat lanjut",
+   "mtk lanjut",
+   "mtk tingkat lanjut"
+  ],
+  "e": "(Fase E menggunakan silabus Matematika fondasi umum)",
+  "f": "Polinomial dan operasinya; fungsi trigonometri analitis; matriks aljabar linear tingkat lanjut; irisan kerucut (parabola, elips, hiperbola); kalkulus diferensial dan kalkulus integral (luas daerah, volume benda putar).",
+  "pil": true
+ },
+ {
+  "id": "informatika",
+  "nama": "Informatika",
+  "g": "Kejuruan, Teknologi & Seni",
+  "al": [
+   "informatika",
+   "tik"
+  ],
+  "e": "Berpikir komputasional terapan (algoritma pencarian dan pengurutan); jaringan komputer dan internet; analisis data menggunakan perkakas lembar sebar; keamanan data pribadi; etika digital warga siber.",
+  "f": "Rekayasa perangkat lunak modular; pemrograman prosedural/berorientasi objek; arsitektur basis data relasional; pemrosesan big data sederhana; pengembangan proyek teknologi solusi masalah lokal (computational project).",
+  "pil": false
+ },
+ {
+  "id": "koding",
+  "nama": "Koding dan Kecerdasan Artifisial (AI)",
+  "g": "Kejuruan, Teknologi & Seni",
+  "al": [
+   "koding",
+   "kecerdasan artifisial",
+   "artificial",
+   "ai"
+  ],
+  "e": "Logika komputasi dasar, perancangan algoritma pseudocode dan flowchart, pengenalan bahasa pemrograman berbasis teks (seperti Python), konsep machine learning dasar, klasifikasi dataset, serta etika penggunaan model generatif.",
+  "f": "Pemrograman tingkat lanjut (struktur data linked list, tree, graph); penerapan modul machine learning terlatih (supervised & unsupervised learning); computer vision atau Natural Language Processing (NLP) tingkat dasar; perancangan agen AI etis, audit bias data, dan otomatisasi berbasis kecerdasan artifisial.",
+  "pil": true
+ },
+ {
+  "id": "seni",
+  "nama": "Seni Budaya & Prakarya",
+  "g": "Kejuruan, Teknologi & Seni",
+  "al": [
+   "seni budaya",
+   "prakarya",
+   "seni"
+  ],
+  "e": "Eksplorasi medium, teknik, dan bahasa visual/suara/gerak/peran; penciptaan karya berbasis kearifan lokal; apresiasi karya seni rupa/musik/tari/teater Nusantara; prakarya budidaya dan kerajinan tangan fungsional.",
+  "f": "Penciptaan karya seni tematik kontekstual berskala pameran/pagelaran; kurasi dan kritik seni mendalam; rekayasa prototipe prakarya bernilai kewirausahaan (technopreneurship); pengemasan, pemasaran produk kreatif berkelanjutan.",
+  "pil": true
+ }
+];
+
+const cpNorm = t => String(t || '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const cpGabung = ov => CP_DATA.map(d => { const o = (ov && ov[d.id]) || {}; return Object.assign({}, d, { e: o.e || d.e, f: o.f || d.f, diubah: !!(o.e || o.f) }); });
+const cpNormOv = x => { const r = {}; CP_DATA.forEach(d => { const o = x && x[d.id]; if (!o) return; const e = String(o.e || '').trim().slice(0, 900), f = String(o.f || '').trim().slice(0, 900); if ((e && e !== d.e) || (f && f !== d.f)) r[d.id] = { e: e !== d.e ? e : '', f: f !== d.f ? f : '' }; }); return r; };
+const cpCari = (nama, list) => {
+  const n = cpNorm(nama), L = list || cpGabung({}); if (!n) return null;
+  const lanjut = /lanjut/.test(n);
+  const ex = L.find(d => cpNorm(d.nama) === n); if (ex) return ex;
+  if (/matematika|mtk/.test(n)) return L.find(d => d.id === (lanjut ? 'mtkl' : 'mtk'));
+  const hit = L.filter(d => d.al.some(a => (' ' + n + ' ').indexOf(' ' + a + ' ') > -1));
+  return hit[0] || null;
+};
+const cpTeks = (d, fase, list) => {
+  let x = d, f = fase === 'F' ? 'F' : 'E', cat = '';
+  if (d.id === 'mtkl' && f === 'E') { x = (list || cpGabung({})).find(y => y.id === 'mtk') || d; cat = ' (Fase E memakai Matematika fondasi umum)'; }
+  return 'Lingkup Capaian Pembelajaran Fase ' + f + ' - ' + d.nama + cat + ': ' + (f === 'E' ? x.e : x.f);
+};
 const faseDari = k => { const m = /^\s*(XII|XI|X)(?![A-Za-z])/i.exec(String(k || '')); return m ? (m[1].toUpperCase() === 'X' ? 'E' : 'F') : ''; };
+
+/* ---- Capaian Pembelajaran ---- */
+const CP_TUJUAN = [['g_modul', 'modul', 'Generator Modul Ajar'], ['g_atp', 'atp', 'ATP'], ['g_kktp', 'kktp', 'KKTP'], ['g_prota', 'prota', 'Prota'], ['g_bahan', 'bahan', 'Bahan Ajar'], ['g_lkpd', 'lkpd', 'LKPD'], ['g_soal', 'soal', 'Bank Soal']];
+const cpView = admin => async () => {
+  const u = S.user, ov = await api('getCp'), L = cpGabung(ov); S.cache.cpList = L;
+  let mine = new Set();
+  if (!admin) { const [pg, mp] = await Promise.all([api('listPengampu'), api('listMapel')]), mn = {}; mp.forEach(x => { mn[x.mapelId] = x.nama; }); pg.filter(p => p.guruId === u.userId).forEach(p => { const d = cpCari(mn[p.mapelId], L); if (d) mine.add(d.id); }); }
+  const arr = L.slice().sort((a, b) => (mine.has(b.id) - mine.has(a.id)));
+  const kol = (d, f) => '<div class="cp-k"><div class="small muted" style="font-weight:600">Fase ' + f + ' &middot; ' + (f === 'E' ? 'Kelas X' : 'Kelas XI &amp; XII') + '</div><p style="margin:6px 0 10px;line-height:1.55">' + esc(f === 'E' ? d.e : d.f) + '</p>' +
+    '<div class="row wrap" style="gap:6px"><button class="btn sm" data-act="cpPakai" data-id="' + d.id + '" data-f="' + f + '">Pakai di&hellip;</button><button class="btn sm ghost" data-act="cpSalin" data-id="' + d.id + '" data-f="' + f + '">Salin</button></div></div>';
+  const row = d => '<div class="card stack cp-row" data-q="' + esc(cpNorm(d.nama + ' ' + d.g + ' ' + d.e + ' ' + d.f)) + '" data-m="' + (mine.has(d.id) ? 1 : 0) + '"><div class="row between wrap" style="gap:6px"><h3 style="font-size:16px;font-weight:700">' + esc(d.nama) + '</h3><div class="row wrap" style="gap:4px">' +
+    (mine.has(d.id) ? '<span class="pill p-Hadir">Diampu</span>' : '') + (d.pil ? '<span class="pill p-Izin">Pilihan</span>' : '') + '<span class="tag">' + esc(d.g) + '</span>' + (d.diubah ? '<span class="pill p-Menunggu">Diubah admin</span>' : '') + (admin ? '<button class="btn sm soft" data-act="cpUbah" data-id="' + d.id + '">Ubah</button>' : '') + '</div></div>' +
+    '<div class="grid2" style="align-items:start;gap:16px">' + kol(d, 'E') + kol(d, 'F') + '</div></div>';
+  const head = pageHead('Capaian Pembelajaran', 'Lingkup capaian per mata pelajaran SMA, Fase E dan Fase F. Pakai langsung di generator modul, ATP, KKTP, dan perangkat lain.');
+  return { html: head + '<div class="notice">' + ic('info') + '<div>Isi berasal dari dokumen <i>Pedoman Ringkasan Kurikulum (Capaian Pembelajaran SMA Fase E/F, revisi 2026)</i>. Ini ringkasan lingkup, bukan redaksi resmi per elemen. Untuk redaksi resmi, rujuk Keputusan Kepala BSKAP No. 046/H/KR/2025 beserta perubahannya. ' + (admin ? 'Admin dapat mengubah teks lewat tombol Ubah.' : 'Teks dapat diubah oleh admin sekolah.') + '</div></div>' +
+    '<div class="card stack"><div class="row wrap" style="gap:10px;align-items:center"><input class="inp" id="cpQ" type="search" placeholder="Cari mata pelajaran atau materi" aria-label="Cari" style="flex:1;min-width:200px">' + (mine.size ? '<label class="row" style="gap:6px"><input type="checkbox" id="cpMine"> Hanya mapel saya</label>' : '') + '</div></div>' +
+    '<div class="stack" id="cpList">' + arr.map(row).join('') + '</div><div id="cpNo" class="small muted" hidden>Tidak ada yang cocok.</div>',
+    after: () => { const f = () => { const k = cpNorm($('#cpQ').value), m = $('#cpMine') && $('#cpMine').checked; let n = 0; $$('.cp-row').forEach(r => { const ok = (!k || r.dataset.q.indexOf(k) > -1) && (!m || r.dataset.m === '1'); r.hidden = !ok; if (ok) n++; }); $('#cpNo').hidden = n > 0; }; $('#cpQ').oninput = f; if ($('#cpMine')) $('#cpMine').onchange = f; } };
+};
+VIEWS.g_cp = cpView(false); VIEWS.a_cp = cpView(true);
+const cpAmbil = id => (S.cache.cpList || []).find(x => x.id === id);
+ACT.cpSalin = async el => { const d = cpAmbil(el.dataset.id); if (!d) return; const t = cpTeks(d, el.dataset.f, S.cache.cpList); try { await navigator.clipboard.writeText(t); toast('CP disalin', 'ok'); } catch (e) { toast('Gagal menyalin. Salin manual dari kartu.', 'bad'); } };
+ACT.cpPakai = el => {
+  const d = cpAmbil(el.dataset.id), f = el.dataset.f; if (!d) return;
+  const m = modal('<h3 style="font-size:17px;font-weight:700">Pakai CP Fase ' + f + ' ' + esc(d.nama) + ' di:</h3><div class="small muted" style="margin:4px 0 10px">Mapel, fase, dan kolom Capaian Pembelajaran pada formulir akan terisi otomatis.</div><div class="list">' +
+    CP_TUJUAN.map(t => '<button class="item" data-r="' + t[0] + '" data-j="' + t[1] + '" style="text-align:left;width:100%"><div class="grow"><div class="ttl">' + t[2] + '</div></div></button>').join('') + '</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" data-close>Batal</button></div>');
+  m.el.addEventListener('click', e => {
+    const b = e.target.closest('[data-r]'); if (!b) return; const j = b.dataset.j;
+    S.cache.modForm = S.cache.modForm || {}; S.cache.modForm[j] = Object.assign({}, S.cache.modForm[j], { mapel: d.nama.replace(/ \(.*\)$/, ''), fase: f, cp: cpTeks(d, f, S.cache.cpList) });
+    m.close(); go(b.dataset.r);
+  });
+};
+ACT.cpBuka = () => go('g_cp');
+ACT.cpIsi = async () => {
+  const L = cpGabung(await api('getCp')), nama = $('#mdMapel').value, d = cpCari(nama, L);
+  if (!d) { toast('Mapel "' + (nama || '') + '" belum ada di daftar CP. Cek menu Capaian Pembelajaran.', 'bad'); return; }
+  $('#mdCp').value = cpTeks(d, $('#mdFase').value, L).slice(0, 1500); toast('CP ' + d.nama + ' terisi. Sunting bila perlu.', 'ok');
+};
+ACT.cpUbah = el => {
+  const d = cpAmbil(el.dataset.id), dasar = CP_DATA.find(x => x.id === d.id); if (!d) return;
+  const m = modal('<h3 style="font-size:17px;font-weight:700">Ubah CP ' + esc(d.nama) + '</h3><div class="stack" style="margin-top:8px"><label class="f" for="cpE">Lingkup Fase E (Kelas X)<textarea class="inp" id="cpE" rows="5" maxlength="900">' + esc(d.e) + '</textarea></label><label class="f" for="cpF">Lingkup Fase F (Kelas XI &amp; XII)<textarea class="inp" id="cpF" rows="5" maxlength="900">' + esc(d.f) + '</textarea></label></div>' +
+    '<div class="row wrap" style="margin-top:12px;gap:6px;justify-content:flex-end"><button class="btn ghost" data-close>Batal</button><button class="btn soft" id="cpReset">Kembalikan bawaan</button><button class="btn" id="cpSimpan">Simpan</button></div>');
+  const simpan = async (e, f) => { const ov = await api('getCp'); if (e == null) delete ov[d.id]; else ov[d.id] = { e, f }; const r = await run(() => api('saveCp', ov)); if (r) { m.close(); toast('Tersimpan', 'ok'); reload(); } };
+  m.$('#cpSimpan').onclick = () => { const e = m.$('#cpE').value.trim(), f = m.$('#cpF').value.trim(); if (!e || !f) return toast('Kedua kolom wajib diisi', 'bad'); simpan(e, f); };
+  m.$('#cpReset').onclick = () => simpan(null);
+};
 const modulCss = '.md{font-family:Arial,sans-serif;line-height:1.5;font-size:12pt}.md h1{font-size:18pt}.md h2{font-size:15pt;color:#3F7A3A}.md h3{font-size:13pt}.md table{border-collapse:collapse;width:100%}.md th,.md td{border:1px solid #666;padding:4px 6px}.md th{background:#E3F2E1}.md table.lebar{font-size:8pt}';
 /* ---- bantu tabel Markdown & Promes ---- */
 const mdBaris = md => String(md || '').replace(/\r/g, '').split('\n').filter(l => /^\s*\|.*\|\s*$/.test(l) && !/^[\s|:-]+$/.test(l)).map(l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
@@ -3562,6 +3843,7 @@ const dokView = jenis => async () => {
   const info = jenis === 'promes' ? 'Promes dihitung otomatis: materi dan JP disebar ke pekan efektif. Tanpa daftar materi, AI akan menyusunnya lebih dulu.' : 'AI menyusun dokumen dalam ' + D.bagian.length + ' bagian' + (D.bagian.length > 1 ? ' (sekitar ' + D.bagian.length * 15 + ' detik)' : '') + '. Isi sedetail mungkin agar hasil sesuai kelas Anda.';
   return { html: head + tabs + '<div class="card stack"><div class="notice">' + ic('info') + '<div>' + info + '</div></div>' + h + '<div id="mdErr" class="err" hidden></div><div id="modProg" class="small muted" role="status" aria-live="polite"></div><button class="btn" id="mdGo" data-act="dokGen" data-j="' + jenis + '">' + ic('edit', 'sm') + ' ' + D.go + '</button></div>',
     after: async () => { $('#mdFase').value = v.fase || faseDari($('#mdKelas').value) || 'E'; $('#mdKelas').oninput = () => { const f = faseDari($('#mdKelas').value); if (f) $('#mdFase').value = f; };
+      const cl = $('#mdCp'); if (cl) { const lb = cl.closest('label'); const bx = document.createElement('div'); bx.className = 'row wrap'; bx.style.cssText = 'gap:6px;margin-top:-6px'; bx.innerHTML = '<button type="button" class="btn sm soft" data-act="cpIsi">' + ic('target', 'sm') + ' Isi dari Capaian Pembelajaran</button><button type="button" class="btn sm ghost" data-route="g_cp" data-act="cpBuka">Lihat daftar CP</button>'; lb.after(bx); }
       if (jenis === 'kktp' || jenis === 'rubrik') { const kc = await api('getKktp'), info = () => { const r = kktpRec(kc, $('#mdKelas').value, ($('#mdSem') && $('#mdSem').value === 'Genap') ? 'genap' : semSekarang()), el = $('#kkInfo'); if (!el) return; if (!r) { el.innerHTML = ic('alert') + '<div>Isi kelas yang diawali X, XI, atau XII agar KKTP sekolah dapat dipakai.</div>'; return; } const b = kktpBand(r); el.innerHTML = ic('info') + '<div>KKTP sekolah: <b>' + r.kktp + '</b> · Predikat D ' + b.D + ', C ' + b.C + ', B ' + b.B + ', A ' + b.A + '. ' + (jenis === 'rubrik' ? 'Rubrik menyertakan tabel konversi nilai ke predikat.' : 'Kriteria dibuat selaras dengan rentang ini.') + '</div>'; }; info(); $('#mdKelas').addEventListener('input', info); if ($('#mdSem')) $('#mdSem').onchange = info; } } };
 };
 VIEWS.g_modul = dokView('modul'); VIEWS.g_atp = dokView('atp'); VIEWS.g_kktp = dokView('kktp'); VIEWS.g_bahan = dokView('bahan'); VIEWS.g_lkpd = dokView('lkpd'); VIEWS.g_rubrik = dokView('rubrik'); VIEWS.g_prota = dokView('prota'); VIEWS.g_promes = dokView('promes'); VIEWS.g_soal = dokView('soal');
