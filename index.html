@@ -1111,7 +1111,7 @@ const MockDB = (() => {
   const kelas = [{ kelasId: 'K1', namaKelas: 'X-1', waliKelasId: 'walikelas', tahunAjaran: '2026/2027' }];
   const mapel = [{ mapelId: 'M1', kode: 'MTK', nama: 'Matematika', kelompok: 'Umum' }, { mapelId: 'M2', kode: 'BIN', nama: 'Bahasa Indonesia', kelompok: 'Umum' }, { mapelId: 'M3', kode: 'IPA', nama: 'Ilmu Pengetahuan Alam', kelompok: 'Umum' }];
   const pengampu = [{ id: 'K1_M1', kelasId: 'K1', mapelId: 'M1', guruId: 'guru', jp: 4 }, { id: 'K1_M2', kelasId: 'K1', mapelId: 'M2', guruId: 'walikelas', jp: 4 }, { id: 'K1_M3', kelasId: 'K1', mapelId: 'M3', guruId: 'guru', jp: 3 }];
-  let umum = umumDefault(), kktpCfg = kktpDefault(), kalCfg = kalDefault(), cpOv = {}; const modulM = []; let modulN = 0;
+  let umum = umumDefault(), kktpCfg = kktpDefault(), kalCfg = kalDefault(), cpOv = {}, periode = periodeDefault(); const arsipM = {}; const modulM = []; let modulN = 0;
   const jmIzin = d => { const u = S.user; if (!u) throw new Error('Anda tidak memiliki akses ke fitur ini.'); if (u.role === 'admin') return; const pg = pengampu.find(x => x.kelasId === d.kelasId && x.mapelId === d.mapelId); if (!(isGuru(u) && pg && pg.guruId === u.userId)) throw new Error('Anda hanya dapat mengatur jadwal mapel yang Anda ampu.'); };
   const jadwalM = [{ id: 'K1_1_1', kelasId: 'K1', mapelId: 'M1', hari: 1, jamMulai: 1, jamSelesai: 2 }, { id: 'K1_3_3', kelasId: 'K1', mapelId: 'M1', hari: 3, jamMulai: 3, jamSelesai: 4 }, { id: 'K1_2_1', kelasId: 'K1', mapelId: 'M2', hari: 2, jamMulai: 1, jamSelesai: 2 }];
   const sesi = [{ id: kemarin + '_K1_M1_1-2', tanggal: kemarin, kelasId: 'K1', mapelId: 'M1', mapelNama: 'Matematika', guruId: 'guru', guruNama: 'Budi Santoso, S.Pd.', jam: '1-2', materi: 'Persamaan linear', siswa: { siswa: 'A', '2610002': 'H' } }];
@@ -1239,6 +1239,29 @@ const MockDB = (() => {
     },
     async saveJadwalMengajar(d) { jmIzin(d); const r = cekJadwalMengajar(d, jadwalM, pengampu, umum.hari); jadwalM.push(r); return r; },
     async deleteJadwalMengajar(id) { const i = jadwalM.findIndex(x => x.id === id); if (i > -1) { jmIzin(jadwalM[i]); jadwalM.splice(i, 1); } },
+    async getPeriode() { return Object.assign({}, periode); },
+    async listArsip() { return Object.keys(arsipM).map(k => Object.assign({ id: k }, arsipM[k].meta)).sort((a, b) => b.dibuat - a.dibuat); },
+    async gantiPeriode(o) {
+      need('admin'); const b = periodeCek(o || {}, periode), pr = (o && o.progres) || (() => { });
+      const pm = {}; pengampu.forEach(x => { pm[x.id] = x.guruId; });
+      const sumber = { modulAjar: modulM, jadwalMengajar: jadwalM, pengampu, nilai: Object.keys(nilaiDocs).map(k => Object.assign({ id: k }, nilaiDocs[k])), absensiKelas: sesi, pelanggaran: pel, izin, bimbingan: bimb };
+      const owner = { modulAjar: x => x.guruId, jadwalMengajar: x => pm[x.kelasId + '_' + x.mapelId], pengampu: x => x.guruId, nilai: x => x.guruId, absensiKelas: x => x.guruId };
+      const ringkas = {}, bagian = [];
+      Object.keys(sumber).forEach(k => { pr('Membaca ' + arsipNama(k)); const it = jsonAman(sumber[k]); ringkas[k] = it.length; bagian.push(...arsipPecah(k, it, owner[k] || (() => ''))); });
+      const konf = jsonAman([{ id: 'kalender', data: kalCfg }, { id: 'jadwalUmum', data: umum }, { id: 'kktp', data: kktpCfg }]); ringkas.konfigurasi = konf.length; bagian.push(...arsipPecah('konfigurasi', konf, () => ''));
+      pr('Menyimpan arsip'); arsipM[periode.id] = { meta: { ta: periode.ta, sem: periode.sem, label: periode.ta + ' · ' + periode.sem, ringkas, bagian: bagian.length, dibuat: Date.now(), oleh: S.user.nama, dikosongkan: b.kosongkan, catatan: b.catatan }, bagian };
+      pr('Mengosongkan data terpilih');
+      if (b.kosongkan.indexOf('absensiKelas') > -1) sesi.length = 0;
+      if (b.kosongkan.indexOf('nilai') > -1) Object.keys(nilaiDocs).forEach(k => { nilaiDocs[k].skor = {}; });
+      if (b.kosongkan.indexOf('modulAjar') > -1) modulM.length = 0;
+      if (b.kosongkan.indexOf('jadwalMengajar') > -1) jadwalM.length = 0;
+      periode = { ta: b.ta, sem: b.sem, id: b.id }; return Object.assign({}, periode);
+    },
+    async bacaArsip(id, kat) {
+      needStaff(); const a = arsipM[id]; if (!a) throw new Error('Arsip tidak ditemukan.'); const out = [];
+      a.bagian.filter(x => x.kategori === kat && (S.user.role === 'admin' || (x.guruId && x.guruId === S.user.userId))).sort((x, y) => x.n - y.n).forEach(x => out.push(...JSON.parse(x.data))); return out;
+    },
+    async hapusArsip(id) { need('admin'); delete arsipM[id]; },
     async getCp() { return JSON.parse(JSON.stringify(cpOv)); },
     async saveCp(x) { need('admin'); cpOv = cpNormOv(x); return JSON.parse(JSON.stringify(cpOv)); },
     async getKalender() { return JSON.parse(JSON.stringify(kalCfg)); },
@@ -1720,6 +1743,38 @@ async function buildFireDB() {
       if (!r.ok) throw new Error(j.error || 'Server AI belum tersedia (' + r.status + '). Pastikan fungsi /api/modul sudah dipasang di Vercel.'); return j;
     },
     async listJadwalMengajar() { return (await rows(C('jadwalMengajar'))).map(x => ({ id: x.id, kelasId: x.kelasId, mapelId: x.mapelId, hari: x.hari, jamMulai: x.jamMulai, jamSelesai: x.jamSelesai })); },
+    async getPeriode() { try { const x = await getDoc(D('settings', 'periode')); if (x.exists() && x.data().ta && x.data().sem) { const d = x.data(); return { ta: d.ta, sem: d.sem, id: d.id || periodeId(d.ta, d.sem) }; } } catch (e) { /* pakai bawaan */ } return periodeDefault(); },
+    async listArsip() { return (await rows(C('arsipPeriode'))).map(x => ({ id: x.id, ta: x.ta, sem: x.sem, label: x.label || '', ringkas: x.ringkas || {}, bagian: x.bagian || 0, dibuat: ms(x.dibuat), oleh: x.oleh || '', dikosongkan: x.dikosongkan || [], catatan: x.catatan || '' })).sort((a, b) => b.dibuat - a.dibuat); },
+    async bacaArsip(id, kat) {
+      const col = C('arsipPeriode/' + id + '/bagian'), q = S.user.role === 'admin' ? query(col, where('kategori', '==', kat)) : query(col, where('kategori', '==', kat), where('guruId', '==', S.user.userId));
+      const r = (await rows(q)).sort((a, b) => a.n - b.n), out = []; r.forEach(b => { try { out.push(...JSON.parse(b.data)); } catch (e) { /* lewati bagian rusak */ } }); return out;
+    },
+    async hapusArsip(id) {
+      if (S.user.role !== 'admin') throw new Error('Anda tidak memiliki akses ke fitur ini.');
+      const r = await rows(C('arsipPeriode/' + id + '/bagian')); for (let i = 0; i < r.length; i += 400) { const b = writeBatch(db); r.slice(i, i + 400).forEach(x => b.delete(D('arsipPeriode/' + id + '/bagian', x.id))); await b.commit(); }
+      await deleteDoc(D('arsipPeriode', id)); log('HAPUS_ARSIP', id);
+    },
+    async gantiPeriode(o) {
+      if (S.user.role !== 'admin') throw new Error('Anda tidak memiliki akses ke fitur ini.');
+      const cur = await api.getPeriode(), b = periodeCek(o || {}, cur), pr = (o && o.progres) || (() => { });
+      pr('Membaca distribusi pengampu'); const pm = {}; (await rows(C('pengampu'))).forEach(x => { pm[x.id] = x.guruId; });
+      const owner = { modulAjar: x => x.guruId, jadwalMengajar: x => pm[x.kelasId + '_' + x.mapelId], pengampu: x => x.guruId, nilai: x => x.guruId, absensiKelas: x => x.guruId }, ringkas = {}, bagian = [], data = {};
+      for (const k of ['modulAjar', 'jadwalMengajar', 'pengampu', 'nilai', 'absensiKelas', 'pelanggaran', 'izin', 'bimbingan']) { pr('Membaca ' + arsipNama(k)); const it = jsonAman(await rows(C(k))); data[k] = it; ringkas[k] = it.length; bagian.push(...arsipPecah(k, it, owner[k] || (() => ''))); }
+      pr('Membaca pengaturan'); const konf = jsonAman([{ id: 'kalender', data: await api.getKalender() }, { id: 'jadwalUmum', data: await api.getJadwalUmum() }, { id: 'kktp', data: await api.getKktp() }]); ringkas.konfigurasi = konf.length; bagian.push(...arsipPecah('konfigurasi', konf, () => ''));
+      const base = 'arsipPeriode/' + cur.id + '/bagian', lama = await rows(C(base));
+      for (let i = 0; i < lama.length; i += 400) { const w = writeBatch(db); lama.slice(i, i + 400).forEach(x => w.delete(D(base, x.id))); await w.commit(); }
+      for (let i = 0; i < bagian.length; i++) { pr('Menyimpan arsip (' + (i + 1) + ' dari ' + bagian.length + ')'); const x = bagian[i]; await setDoc(D(base, x.kategori + '__' + (x.guruId || 'admin') + '__' + x.n), x); }
+      pr('Memeriksa arsip'); const cek = await rows(C(base)); if (cek.length !== bagian.length || cek.reduce((a, x) => a + (x.jumlah || 0), 0) !== bagian.reduce((a, x) => a + x.jumlah, 0)) throw new Error('Pemeriksaan arsip gagal. Tidak ada data yang dihapus dan periode belum diganti. Coba lagi.');
+      await setDoc(D('arsipPeriode', cur.id), { ta: cur.ta, sem: cur.sem, label: cur.ta + ' · ' + cur.sem, ringkas, bagian: bagian.length, dibuat: serverTimestamp(), oleh: S.user.nama, dikosongkan: b.kosongkan, catatan: b.catatan });
+      const hapus = async (nama, items) => { for (let i = 0; i < items.length; i += 400) { const w = writeBatch(db); items.slice(i, i + 400).forEach(x => w.delete(D(nama, x.id))); await w.commit(); } };
+      if (b.kosongkan.length) pr('Mengosongkan data terpilih');
+      if (b.kosongkan.indexOf('absensiKelas') > -1) await hapus('absensiKelas', data.absensiKelas);
+      if (b.kosongkan.indexOf('modulAjar') > -1) await hapus('modulAjar', data.modulAjar);
+      if (b.kosongkan.indexOf('jadwalMengajar') > -1) await hapus('jadwalMengajar', data.jadwalMengajar);
+      if (b.kosongkan.indexOf('nilai') > -1) for (let i = 0; i < data.nilai.length; i += 400) { const w = writeBatch(db); data.nilai.slice(i, i + 400).forEach(x => w.set(D('nilai', x.id), { kelasId: x.kelasId, mapelId: x.mapelId, guruId: x.guruId, komponen: x.komponen, kktp: x.kktp, skor: {}, updatedAt: serverTimestamp() })); await w.commit(); }
+      await setDoc(D('settings', 'periode'), { ta: b.ta, sem: b.sem, id: b.id, diubah: serverTimestamp() }); log('GANTI_PERIODE', cur.id + '>' + b.id);
+      return { ta: b.ta, sem: b.sem, id: b.id };
+    },
     async getCp() { try { const x = await getDoc(D('settings', 'cp')); return x.exists() ? cpNormOv(x.data().items) : {}; } catch (e) { return {}; } },
     async saveCp(x) { const v = cpNormOv(x); await setDoc(D('settings', 'cp'), { items: v }); return v; },
     async getKalender() { try { const x = await getDoc(D('settings', 'kalender')); return x.exists() ? normKalender(x.data()) : kalDefault(); } catch (e) { return kalDefault(); } },
@@ -2067,12 +2122,12 @@ const NAV_ADMIN = [
   ['a_dash', 'Dashboard', 'grid', 'm'],
   ['#', 'Data Master'], ['a_kelas', 'Data Kelas', 'book'], ['a_siswa', 'Data Siswa', 'users'], ['a_guru', 'Data Guru', 'user'], ['a_wali', 'Data Wali Kelas', 'shield'], ['a_mapel', 'Mata Pelajaran', 'file'],
   ['#', 'Absensi Siswa'], ['a_laporan', 'Laporan Absensi', 'chart', 'm'], ['a_izin', 'Izin/Sakit', 'file', 'm'],
-  ['#', 'Administrasi Kelas'], ['a_jadwalmengajar', 'Jadwal Mengajar', 'clock'], ['a_kalender', 'Kalender Pendidikan', 'clock'], ['a_cp', 'Capaian Pembelajaran', 'target'], ['a_absenkelas', 'Absensi Kelas', 'clock'], ['a_nilai', 'Nilai & Leger', 'chart'], ['a_jurnal', 'Jurnal Mengajar', 'book'], ['a_bimbingan', 'Bimbingan Wali', 'users'],
+  ['#', 'Administrasi Kelas'], ['a_jadwalmengajar', 'Jadwal Mengajar', 'clock'], ['a_kalender', 'Kalender Pendidikan', 'clock'], ['a_periode', 'Periode & Arsip', 'clock'], ['a_cp', 'Capaian Pembelajaran', 'target'], ['a_absenkelas', 'Absensi Kelas', 'clock'], ['a_nilai', 'Nilai & Leger', 'chart'], ['a_jurnal', 'Jurnal Mengajar', 'book'], ['a_bimbingan', 'Bimbingan Wali', 'users'],
   ['#', 'Catatan Kedisiplinan'], ['a_pelanggaran', 'Laporan Pelanggaran', 'alert', ''], ['a_pernyataan', 'Surat Pernyataan', 'file', ''], ['a_panggilan', 'Surat Panggilan Ortu', 'file', ''],
   ['#', 'Sistem'], ['a_setting', 'Pengaturan', 'gear', 'm'], ['profil', 'Profil', 'user']
 ];
 function navGuru(u) {
-  const wali = isWaliU(u), n = [['g_dash', 'Beranda', 'home', 'm'], ['#', 'Administrasi Kelas'], ['g_absenkelas', 'Absensi Kelas', 'clock', 'm'], ['g_nilai', 'Nilai & Leger', 'chart'], ['g_jurnal', 'Jurnal Mengajar', 'book']];
+  const wali = isWaliU(u), n = [['g_dash', 'Beranda', 'home', 'm'], ['#', 'Administrasi Kelas'], ['g_absenkelas', 'Absensi Kelas', 'clock', 'm'], ['g_nilai', 'Nilai & Leger', 'chart'], ['g_jurnal', 'Jurnal Mengajar', 'book'], ['g_arsip', 'Arsip Periode', 'file']];
   n.splice(2, 0, ['g_jadwal', 'Jadwal Mengajar', 'clock', 'm']);
   if (wali) n.push(['g_bimbingan', 'Bimbingan Wali', 'users'], ['#', 'Absensi Siswa (Kelas Wali)'], ['w_dash', 'Kehadiran Kelas', 'users', 'm'], ['w_izin', 'Izin/Sakit', 'file'], ['w_rekap', 'Rekap', 'chart']);
   n.push(['#', 'Modul Ajar'], ['g_cp', '1. Capaian Pembelajaran', 'target', ''], ['g_atp', '2. ATP', 'target', ''], ['g_kalender', '3. Kalender Pendidikan', 'clock', ''], ['g_prota', '4. Prota', 'grid', ''], ['g_promes', '5. Promes', 'file', ''], ['g_kktp', '6. KKTP', 'check', ''], ['g_modul', '7. Generator Modul Ajar', 'edit', ''], ['g_bahan', '8. Bahan Ajar', 'book', ''], ['g_lkpd', '9. LKPD', 'edit', ''], ['g_rubrik', '10. Rubrik Penilaian', 'check', ''], ['g_soal', '11. Bank Soal', 'book', ''], ['g_perangkat', '12. Perangkat Ajar', 'file', '']);
@@ -3582,6 +3637,28 @@ const cpTeks = (d, fase, list) => {
   if (d.id === 'mtkl' && f === 'E') { x = (list || cpGabung({})).find(y => y.id === 'mtk') || d; cat = ' (Fase E memakai Matematika fondasi umum)'; }
   return 'Lingkup Capaian Pembelajaran Fase ' + f + ' - ' + d.nama + cat + ': ' + (f === 'E' ? x.e : x.f);
 };
+/* ---- Periode akademik (tahun ajaran + semester) dan arsip ---- */
+const ARSIP_KAT = [['modulAjar', 'Perangkat Ajar'], ['jadwalMengajar', 'Jadwal Mengajar'], ['pengampu', 'Distribusi Pengampu'], ['nilai', 'Nilai & Leger'], ['absensiKelas', 'Absensi Kelas & Jurnal'], ['pelanggaran', 'Pelanggaran'], ['izin', 'Izin / Sakit'], ['bimbingan', 'Bimbingan Wali'], ['konfigurasi', 'Pengaturan (kalender, jam, KKTP)']];
+const ARSIP_KOSONG = [['absensiKelas', 'Absensi Kelas dan Jurnal Mengajar', true], ['nilai', 'Skor Nilai & Leger (bobot dan KKTP dipertahankan)', true], ['modulAjar', 'Dokumen Perangkat Ajar (ATP sampai Bank Soal)', false], ['jadwalMengajar', 'Jadwal Mengajar', false]];
+const arsipNama = k => (ARSIP_KAT.find(x => x[0] === k) || [k, k])[1];
+const taNext = ta => { const m = /^(\d{4})\/(\d{4})$/.exec(ta); return m ? (+m[1] + 1) + '/' + (+m[2] + 1) : ta; };
+const taValid = ta => /^\d{4}\/\d{4}$/.test(ta) && +ta.slice(5) === +ta.slice(0, 4) + 1;
+function periodeId(ta, sem) { return String(ta).replace(/\D/g, '').slice(0, 8) + '-' + (sem === 'Genap' ? 2 : 1); }
+const periodeNext = p => p.sem === 'Ganjil' ? { ta: p.ta, sem: 'Genap' } : { ta: taNext(p.ta), sem: 'Ganjil' };
+function periodeDefault() { const t = wibParts(Date.now()).tanggal, y = +t.slice(0, 4), g = +t.slice(5, 7) >= 7, ta = (g ? y : y - 1) + '/' + (g ? y + 1 : y), sem = g ? 'Ganjil' : 'Genap'; return { ta, sem, id: periodeId(ta, sem) }; }
+const jsonAman = x => JSON.parse(JSON.stringify(x, function (k, v) { const r = this[k]; return r && typeof r.toMillis === 'function' ? r.toMillis() : v; }));
+const arsipPecah = (kat, items, ownerOf) => {
+  const g = {}; items.forEach(x => { const o = ownerOf(x) || ''; (g[o] = g[o] || []).push(x); });
+  const out = []; Object.keys(g).forEach(o => { let cur = [], n = 0, len = 2; const flush = () => { if (!cur.length) return; out.push({ kategori: kat, guruId: o, n: n++, jumlah: cur.length, data: JSON.stringify(cur) }); cur = []; len = 2; }; g[o].forEach(x => { const sz = JSON.stringify(x).length + 1; if (len + sz > 600000) flush(); cur.push(x); len += sz; }); flush(); });
+  return out;
+};
+const periodeCek = (o, cur) => {
+  const ta = String((o && o.ta) || '').trim(), sem = o && o.sem === 'Genap' ? 'Genap' : 'Ganjil';
+  if (!taValid(ta)) throw new Error('Tahun ajaran harus berformat 2026/2027.');
+  const id = periodeId(ta, sem); if (id === cur.id) throw new Error('Periode tujuan sama dengan periode aktif.');
+  const kos = (Array.isArray(o.kosongkan) ? o.kosongkan : []).filter(k => ARSIP_KOSONG.some(x => x[0] === k));
+  return { ta, sem, id, kosongkan: kos, catatan: String((o && o.catatan) || '').trim().slice(0, 200) };
+};
 const faseDari = k => { const m = /^\s*(XII|XI|X)(?![A-Za-z])/i.exec(String(k || '')); return m ? (m[1].toUpperCase() === 'X' ? 'E' : 'F') : ''; };
 
 /* ---- Capaian Pembelajaran ---- */
@@ -3730,20 +3807,18 @@ ACT.btPdf = () => {
 };
 /* ---- Perangkat Ajar Terpadu: gabungkan dokumen tersimpan per mapel dan tingkat ---- */
 /* ---- Context Bar: Tahun Ajaran, Semester, Mapel, Fase aktif ---- */
-const CTX_ROUTES = new Set(['g_cp', 'g_atp', 'g_kalender', 'g_prota', 'g_promes', 'g_kktp', 'g_modul', 'g_bahan', 'g_lkpd', 'g_rubrik', 'g_soal', 'g_perangkat', 'g_analisis', 'g_butir', 'a_cp', 'a_kalender']);
+const CTX_ROUTES = new Set(['g_arsip', 'a_periode', 'g_cp', 'g_atp', 'g_kalender', 'g_prota', 'g_promes', 'g_kktp', 'g_modul', 'g_bahan', 'g_lkpd', 'g_rubrik', 'g_soal', 'g_perangkat', 'g_analisis', 'g_butir', 'a_cp', 'a_kalender']);
 const ctxBaca = () => { try { return JSON.parse(localStorage.getItem('nerinKonteks:' + S.user.userId) || '{}') || {}; } catch (e) { return {}; } };
-const ctxTulis = () => { try { const c = S.cache.ctx; localStorage.setItem('nerinKonteks:' + S.user.userId, JSON.stringify({ sem: c.sem, mapel: c.mapel, fase: c.fase })); } catch (e) { /* abaikan */ } };
+const ctxTulis = () => { try { const c = S.cache.ctx; localStorage.setItem('nerinKonteks:' + S.user.userId, JSON.stringify({ mapel: c.mapel, fase: c.fase })); } catch (e) { /* abaikan */ } };
 const ctxAmbil = async () => {
   if (S.cache.ctx) return S.cache.ctx;
-  const kal = await api('getKalender').catch(() => null) || {}, hari = wibParts(Date.now()).tanggal, sm = kal.sem || {};
-  let sem = semSekarang() === 'gasal' ? 'Ganjil' : 'Genap'; if (sm.gasal && hari >= sm.gasal.mulai && hari <= sm.gasal.selesai) sem = 'Ganjil'; else if (sm.genap && hari >= sm.genap.mulai && hari <= sm.genap.selesai) sem = 'Genap';
-  const c = { ta: kal.tahunAjaran || '', sem, mapel: '', fase: '', mapelOpt: [], faseOpt: {}, guru: S.user.role !== 'admin' };
+  const per = await api('getPeriode').catch(() => periodeDefault()), c = { ta: per.ta, sem: per.sem, periodeId: per.id, mapel: '', fase: '', mapelOpt: [], faseOpt: {}, guru: S.user.role !== 'admin' };
   if (c.guru) {
     const [pg, kl, mp] = await Promise.all([api('listPengampu'), api('listKelas'), api('listMapel')]), kn = {}, mn = {}; kl.forEach(k => { kn[k.kelasId] = k.namaKelas; }); mp.forEach(m => { mn[m.mapelId] = m.nama; });
     pg.filter(p => p.guruId === S.user.userId && mn[p.mapelId]).forEach(p => { const m = mn[p.mapelId], f = faseDari(kn[p.kelasId]); if (c.mapelOpt.indexOf(m) < 0) { c.mapelOpt.push(m); c.faseOpt[m] = []; } if (f && c.faseOpt[m].indexOf(f) < 0) c.faseOpt[m].push(f); });
     c.mapelOpt.sort(); c.mapel = c.mapelOpt[0] || ''; c.fase = (c.faseOpt[c.mapel] || [])[0] || '';
   }
-  const o = ctxBaca(); if (o.sem === 'Ganjil' || o.sem === 'Genap') c.sem = o.sem; if (c.guru && o.mapel && c.mapelOpt.indexOf(o.mapel) > -1) { c.mapel = o.mapel; c.fase = (c.faseOpt[o.mapel] || []).indexOf(o.fase) > -1 ? o.fase : (c.faseOpt[o.mapel] || [])[0] || ''; }
+  const o = ctxBaca(); if (c.guru && o.mapel && c.mapelOpt.indexOf(o.mapel) > -1) { c.mapel = o.mapel; c.fase = (c.faseOpt[o.mapel] || []).indexOf(o.fase) > -1 ? o.fase : (c.faseOpt[o.mapel] || [])[0] || ''; }
   return (S.cache.ctx = c);
 };
 const ctxSinkron = () => { const c = S.cache.ctx, mf = S.cache.modForm || {}; Object.keys(mf).forEach(j => { if (c.mapel) mf[j].mapel = c.mapel; if (c.fase) mf[j].fase = c.fase; mf[j].semester = c.sem; if (c.ta) mf[j].tahunAjaran = c.ta; }); };
@@ -3752,15 +3827,104 @@ async function ctxLukis() {
   let c; try { c = await ctxAmbil(); } catch (e) { bar.hidden = true; return; }
   const opt = (a, cur) => a.map(x => '<option' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
   bar.innerHTML = '<span class="ctx-t">Konteks aktif</span><div class="ctx-i"><span class="ctx-l">Tahun ajaran</span><b>' + (c.ta ? esc(c.ta) : '<span class="muted">belum diatur</span>') + '</b></div>' +
-    '<label class="ctx-i"><span class="ctx-l">Semester</span><select id="cxSem" aria-label="Semester aktif">' + opt(['Ganjil', 'Genap'], c.sem) + '</select></label>' +
+    '<div class="ctx-i"><span class="ctx-l">Semester</span><b>' + esc(c.sem) + '</b></div>' +
     (c.guru && c.mapelOpt.length ? '<label class="ctx-i"><span class="ctx-l">Mata pelajaran</span><select id="cxMapel" aria-label="Mapel aktif">' + opt(c.mapelOpt, c.mapel) + '</select></label>' + (((c.faseOpt[c.mapel] || []).length) ? '<label class="ctx-i"><span class="ctx-l">Fase</span><select id="cxFase" aria-label="Fase aktif">' + opt(c.faseOpt[c.mapel], c.fase) + '</select></label>' : '') : '') +
-    (!c.ta && S.user.role === 'admin' ? '<span class="small muted">Atur tahun ajaran di Kalender Pendidikan.</span>' : '');
+    (S.user.role === 'admin' && S.route !== 'a_periode' ? '<button class="btn sm soft" data-act="perBuka" style="margin-left:auto">Ganti periode</button>' : '<a class="small muted" data-act="perInfo" style="margin-left:auto;cursor:pointer;text-decoration:underline">Arsip periode</a>');
   bar.hidden = false;
   const ubah = () => { ctxTulis(); ctxSinkron(); ctxLukis(); if (S.route !== 'g_cp' && S.route !== 'a_cp') renderView(); };
-  $('#cxSem').onchange = e => { c.sem = e.target.value; ubah(); };
   if ($('#cxMapel')) $('#cxMapel').onchange = e => { c.mapel = e.target.value; c.fase = (c.faseOpt[c.mapel] || [])[0] || ''; ubah(); };
   if ($('#cxFase')) $('#cxFase').onchange = e => { c.fase = e.target.value; ubah(); };
 }
+/* ---- Halaman Periode & Arsip ---- */
+const arsipTgl = t => { try { return fmtTgl(wibParts(t).tanggal); } catch (e) { return ''; } };
+const arsipChips = r => ARSIP_KAT.filter(k => r.ringkas && r.ringkas[k[0]]).map(k => '<span class="tag">' + esc(k[1]) + ' ' + r.ringkas[k[0]] + '</span>').join(' ');
+const ARSIP_GURU = ['modulAjar', 'jadwalMengajar', 'pengampu', 'nilai', 'absensiKelas'];
+ACT.perBuka = () => go('a_periode');
+ACT.perInfo = () => go(S.user.role === 'admin' ? 'a_periode' : 'g_arsip');
+ACT.arTab = el => go(S.route, { id: el.dataset.id, k: el.dataset.k });
+ACT.arPilih = el => go(S.route, { id: el.dataset.id, k: '' });
+async function arsipPanel(admin, arsip, id, kat) {
+  const a = arsip.find(x => x.id === id); if (!a) return { html: '', after: null };
+  const kats = ARSIP_KAT.filter(k => (admin || ARSIP_GURU.indexOf(k[0]) > -1) && (a.ringkas || {})[k[0]]), k = kats.some(x => x[0] === kat) ? kat : (kats[0] || [''])[0];
+  const tabs = '<div class="tabs">' + kats.map(x => '<button class="' + (x[0] === k ? 'on' : '') + '" data-act="arTab" data-id="' + esc(id) + '" data-k="' + x[0] + '">' + esc(x[1]) + '</button>').join('') + '</div>';
+  let body = '<div class="card">' + emptyBox('Tidak ada data yang dapat Anda lihat pada arsip ini.', 'file') + '</div>';
+  if (k) {
+    const [items, kl, mp, um] = await Promise.all([api('bacaArsip', id, k), api('listKelas').catch(() => []), api('listMapel').catch(() => []), api('getJadwalUmum').catch(() => ({}))]), kn = {}, mn = {}; kl.forEach(x => { kn[x.kelasId] = x.namaKelas; }); mp.forEach(x => { mn[x.mapelId] = x.nama; });
+    S.cache.arItems = { id, k, items, a };
+    const bar = (id2, lbl) => '<button class="btn sm" data-act="' + id2 + '">' + lbl + '</button>', KN = x => kn[x] || x || '-', MN = x => mn[x] || x || '-';
+    const baris = (x, i) => {
+      let t = '', sub = '', act = '';
+      if (k === 'modulAjar') { t = x.judul; sub = [DOK[x.jenis || 'modul'] ? DOK[x.jenis || 'modul'].nama : x.jenis, (x.meta || {}).mapel, (x.meta || {}).kelas].filter(Boolean).join(' · '); act = '<button class="btn sm ghost" data-act="arLihat" data-i="' + i + '">Lihat</button>' + (!admin ? '<button class="btn sm" data-act="arTarikModul" data-i="' + i + '">Tarik</button>' : ''); }
+      else if (k === 'jadwalMengajar') { t = MN(x.mapelId) + ' · ' + KN(x.kelasId); sub = HARI[(x.hari % 7)] + ', jam ke-' + x.jamMulai + (x.jamSelesai !== x.jamMulai ? ' s.d. ' + x.jamSelesai : ''); act = '<button class="btn sm" data-act="arTarikJadwal" data-i="' + i + '">Tarik</button>'; }
+      else if (k === 'pengampu') { t = MN(x.mapelId) + ' · ' + KN(x.kelasId); sub = (x.jp || 0) + ' JP'; act = admin ? '<button class="btn sm" data-act="arTarikPengampu" data-i="' + i + '">Tarik</button>' : ''; }
+      else if (k === 'nilai') { const n = Object.keys(x.skor || {}).length; t = MN(x.mapelId) + ' · ' + KN(x.kelasId); sub = n + ' siswa bernilai · KKTP ' + (x.kktp == null ? '-' : x.kktp) + ' · ' + (x.komponen || []).map(c => c.nama).join(', '); act = !admin ? '<button class="btn sm" data-act="arTarikNilai" data-i="' + i + '">Tarik bobot</button>' : ''; }
+      else if (k === 'absensiKelas') { t = (x.tanggal ? fmtTgl(x.tanggal) : '-') + ' · ' + (x.mapelNama || MN(x.mapelId)) + ' · ' + KN(x.kelasId); sub = 'Jam ' + (x.jam || '-') + (x.materi ? ' · ' + x.materi : '') + ' · ' + Object.keys(x.siswa || {}).length + ' siswa'; }
+      else if (k === 'pelanggaran') { t = (x.siswaNama || x.siswaId || '-') + ' · ' + (x.jenisNama || ''); sub = (x.tanggal || '') + ' · ' + (x.poin || 0) + ' poin · ' + (x.status || ''); }
+      else if (k === 'izin') { t = (x.nama || '-') + ' · ' + (x.jenis || ''); sub = (x.mulai || '') + (x.selesai && x.selesai !== x.mulai ? ' s.d. ' + x.selesai : '') + ' · ' + (x.status || ''); }
+      else if (k === 'bimbingan') { t = (x.siswaNama || x.nama || x.siswaId || '-'); sub = [x.tanggal, x.kategori || x.jenis, (x.catatan || '').slice(0, 80)].filter(Boolean).join(' · '); }
+      else if (k === 'konfigurasi') { t = { kalender: 'Kalender Pendidikan', jadwalUmum: 'Jadwal umum (hari KBM, jam, kegiatan)', kktp: 'KKTP dan predikat sekolah' }[x.id] || x.id; sub = 'Versi saat periode diarsipkan'; act = admin ? '<button class="btn sm" data-act="arTarikKonf" data-i="' + i + '">Pulihkan</button>' : ''; }
+      return '<div class="item"><div class="grow"><div class="ttl">' + esc(t) + '</div><div class="sub">' + esc(sub) + '</div></div>' + act + '</div>';
+    };
+    const maks = 200, tampil = items.slice(0, maks);
+    body = '<div class="card stack"><div class="small muted">' + items.length + ' data' + (items.length > maks ? ' (' + maks + ' pertama ditampilkan)' : '') + '</div>' + (tampil.length ? '<div class="list">' + tampil.map(baris).join('') + '</div>' : emptyBox('Kosong.', 'file')) + '</div>';
+  }
+  return { html: '<div class="card stack"><div class="row between wrap" style="gap:8px"><h3 style="font-size:16px;font-weight:700">Arsip ' + esc(a.label || a.ta + ' · ' + a.sem) + '</h3></div>' + (a.catatan ? '<div class="small muted">' + esc(a.catatan) + '</div>' : '') + '<div class="row wrap" style="gap:4px">' + arsipChips(a) + '</div></div>' + tabs + body, after: null };
+}
+const arsipDaftar = (arsip, admin, aktifId) => '<div class="card stack"><h3 style="font-size:16px;font-weight:700">Arsip periode</h3>' + (arsip.length ? '<div class="list">' + arsip.map(r => '<div class="item"><div class="grow"><div class="ttl">' + esc(r.label || r.ta + ' · ' + r.sem) + '</div><div class="sub">Diarsipkan ' + esc(arsipTgl(r.dibuat)) + (r.oleh ? ' oleh ' + esc(r.oleh) : '') + '</div><div class="row wrap" style="gap:4px;margin-top:4px">' + arsipChips(r) + '</div></div><button class="btn sm' + (aktifId === r.id ? '' : ' soft') + '" data-act="arPilih" data-id="' + esc(r.id) + '">' + (aktifId === r.id ? 'Dibuka' : 'Buka') + '</button>' + (admin ? '<button class="btn sm danger" data-act="arHapus" data-id="' + esc(r.id) + '" aria-label="Hapus arsip">' + ic('trash', 'sm') + '</button>' : '') + '</div>').join('') + '</div>' : emptyBox('Belum ada arsip. Arsip dibuat otomatis saat periode diganti.', 'file')) + '</div>';
+VIEWS.a_periode = async () => {
+  const [per, arsip] = await Promise.all([api('getPeriode'), api('listArsip')]), id = S.params.id || '';
+  const p = await arsipPanel(true, arsip, id, S.params.k || '');
+  return { html: pageHead('Periode & Arsip', 'Saklar tahun ajaran dan semester. Data periode lama diarsipkan, lalu dapat ditarik kembali.') +
+    '<div class="card stack"><div class="row between wrap" style="gap:10px;align-items:center"><div><div class="small muted">Periode aktif</div><div style="font-size:22px;font-weight:800">' + esc(per.ta) + ' <span class="pill p-Hadir"><i></i>' + esc(per.sem) + '</span></div></div><button class="btn" data-act="perGanti">' + ic('clock', 'sm') + ' Ganti periode</button></div>' +
+    '<div class="small muted">Saat periode diganti, data periode berjalan disalin ke arsip dan diperiksa lebih dulu sebelum ada yang dikosongkan. Arsip hanya bisa dibaca. Dokumen, jadwal, dan bobot nilai dapat ditarik kembali ke periode aktif. Absensi harian siswa (selfie), akun, kelas, dan mapel tidak ikut dikosongkan.</div></div>' + arsipDaftar(arsip, true, id) + p.html };
+};
+VIEWS.g_arsip = async () => {
+  const arsip = (await api('listArsip')).filter(r => ARSIP_GURU.some(k => (r.ringkas || {})[k])), id = S.params.id || '';
+  const p = await arsipPanel(false, arsip, id, S.params.k || '');
+  return { html: pageHead('Arsip Periode', 'Data Anda dari tahun ajaran dan semester sebelumnya. Tarik dokumen, jadwal, atau bobot nilai ke periode aktif bila dibutuhkan.') + arsipDaftar(arsip, false, id) + p.html };
+};
+ACT.arLihat = el => { const x = S.cache.arItems.items[+el.dataset.i]; if (!x) return; const m = modal('<h3 style="font-size:17px;font-weight:700">' + esc(x.judul) + '</h3><div class="md card flat" style="max-height:60vh;overflow:auto;margin-top:8px">' + mdKeHtml(x.konten || '') + '</div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-close>Tutup</button></div>'); return m; };
+ACT.arTarikModul = async el => {
+  const x = S.cache.arItems.items[+el.dataset.i]; if (!x) return; const cx = await ctxAmbil().catch(() => ({}));
+  const meta = Object.assign({}, x.meta || {}, { tahunAjaran: cx.ta || '', semester: cx.sem || '', draft: 0 });
+  const r = await run(() => api('saveModul', { id: '', jenis: x.jenis || 'modul', judul: x.judul, meta, konten: x.konten })); if (r) toast('Ditarik ke periode ' + (cx.ta || 'aktif') + ' ' + (cx.sem || '') + '. Cek di tab Saya.', 'ok');
+};
+ACT.arTarikJadwal = async el => { const x = S.cache.arItems.items[+el.dataset.i]; if (!x) return; const r = await run(() => api('saveJadwalMengajar', { kelasId: x.kelasId, mapelId: x.mapelId, hari: x.hari, jamMulai: x.jamMulai, jamSelesai: x.jamSelesai })); if (r) toast('Jadwal ditarik ke periode aktif', 'ok'); };
+ACT.arTarikPengampu = async el => { const x = S.cache.arItems.items[+el.dataset.i]; if (!x) return; const r = await run(() => api('savePengampu', { kelasId: x.kelasId, mapelId: x.mapelId, guruId: x.guruId, jp: x.jp || 0 })); if (r) toast('Distribusi ditarik ke periode aktif', 'ok'); };
+ACT.arTarikNilai = async el => {
+  const x = S.cache.arItems.items[+el.dataset.i]; if (!x) return;
+  const r = await run(async () => { const cur = await api('getNilai', x.kelasId, x.mapelId); if (Object.keys(cur.skor || {}).length) throw new Error('Nilai periode aktif untuk kelas dan mapel ini sudah terisi. Tarik bobot hanya bila masih kosong.'); await api('saveNilai', x.kelasId, x.mapelId, { komponen: x.komponen, kktp: x.kktp, skor: {} }); return true; });
+  if (r) toast('Komponen, bobot, dan KKTP ditarik. Skor tetap kosong.', 'ok');
+};
+ACT.arTarikKonf = async el => {
+  const x = S.cache.arItems.items[+el.dataset.i]; if (!x) return;
+  if (!(await confirmBox('Pulihkan pengaturan?', 'Pengaturan aktif akan diganti dengan versi arsip. Pastikan tanggal dan angkanya masih sesuai periode sekarang.', 'Pulihkan', true))) return;
+  const fn = { kalender: 'saveKalender', jadwalUmum: 'saveJadwalUmum', kktp: 'saveKktp' }[x.id]; if (!fn) return;
+  const r = await run(() => api(fn, x.data)); if (r) { S.cache.ctx = null; toast('Pengaturan dipulihkan', 'ok'); }
+};
+ACT.arHapus = async el => { const id = el.dataset.id; if (!(await confirmBox('Hapus arsip ini?', 'Arsip dihapus permanen dan tidak dapat ditarik lagi.', 'Hapus', true))) return; const r = await run(async () => { await api('hapusArsip', id); return true; }); if (r) { toast('Arsip dihapus', 'ok'); go('a_periode'); } };
+ACT.perGanti = async () => {
+  const per = await api('getPeriode'), nx = periodeNext(per);
+  const m = modal('<h3 style="font-size:17px;font-weight:700">Ganti periode</h3><div class="small muted" style="margin:4px 0 10px">Periode saat ini <b>' + esc(per.ta + ' · ' + per.sem) + '</b> akan diarsipkan, lalu periode berikut menjadi aktif.</div>' +
+    '<div class="grid2"><label class="f" for="pgTa">Tahun ajaran baru<input class="inp" id="pgTa" maxlength="9" value="' + esc(nx.ta) + '" placeholder="2026/2027"></label><label class="f" for="pgSem">Semester<select class="inp" id="pgSem"><option' + (nx.sem === 'Ganjil' ? ' selected' : '') + '>Ganjil</option><option' + (nx.sem === 'Genap' ? ' selected' : '') + '>Genap</option></select></label></div>' +
+    '<label class="f" for="pgCat">Catatan arsip (opsional)<input class="inp" id="pgCat" maxlength="200" placeholder="Contoh: akhir semester ganjil, rapor sudah dicetak"></label>' +
+    '<div class="card flat stack" style="margin-top:6px"><b>Setelah diarsipkan, kosongkan dari periode aktif:</b>' + ARSIP_KOSONG.map(x => '<label class="switch" for="pgK_' + x[0] + '"><input type="checkbox" id="pgK_' + x[0] + '"' + (x[2] ? ' checked' : '') + '>' + esc(x[1]) + '</label>').join('') + '<div class="small muted">Pelanggaran, izin, bimbingan, distribusi pengampu, dan absensi harian tidak dikosongkan. Semuanya tetap disalin ke arsip.</div></div>' +
+    '<div id="pgKonf"></div><div id="pgErr" class="notice bad" hidden style="margin-top:8px"></div><div id="pgProg" class="small muted" style="margin-top:8px" hidden></div>' +
+    '<div class="row wrap" style="margin-top:12px;gap:6px;justify-content:flex-end"><button class="btn ghost" data-close id="pgBatal">Batal</button><button class="btn" id="pgGo">Arsipkan dan ganti periode</button></div>');
+  const kosong = () => ARSIP_KOSONG.map(x => x[0]).filter(k => m.$('#pgK_' + k).checked), ubahKonf = () => { m.$('#pgKonf').innerHTML = kosong().length ? '<label class="f" for="pgKet" style="margin-top:8px">Ketik GANTI untuk melanjutkan pengosongan data<input class="inp" id="pgKet" autocomplete="off" placeholder="GANTI"></label>' : ''; };
+  ARSIP_KOSONG.forEach(x => { m.$('#pgK_' + x[0]).onchange = ubahKonf; }); ubahKonf();
+  m.$('#pgGo').onclick = async () => {
+    const er = m.$('#pgErr'), bad = t => { er.textContent = t; er.hidden = false; }; er.hidden = true;
+    const ta = m.$('#pgTa').value.trim(), sem = m.$('#pgSem').value, ks = kosong(); if (!taValid(ta)) return bad('Tahun ajaran harus berformat 2026/2027 (tahun kedua = tahun pertama + 1).');
+    if (periodeId(ta, sem) === per.id) return bad('Periode tujuan sama dengan periode aktif.');
+    if (ks.length && (!m.$('#pgKet') || m.$('#pgKet').value.trim().toUpperCase() !== 'GANTI')) return bad('Ketik GANTI untuk mengonfirmasi pengosongan data.');
+    m.$('#pgGo').disabled = true; m.$('#pgBatal').disabled = true; const pg = m.$('#pgProg'); pg.hidden = false;
+    try { await api('gantiPeriode', { ta, sem, kosongkan: ks, catatan: m.$('#pgCat').value, progres: t => { pg.textContent = t + '...'; } }); }
+    catch (e) { pg.hidden = true; m.$('#pgGo').disabled = false; m.$('#pgBatal').disabled = false; return bad(e.message || 'Gagal mengganti periode.'); }
+    S.cache = {}; m.close(); toast('Periode aktif: ' + ta + ' · ' + sem, 'ok'); go('a_periode');
+    setTimeout(() => toast('Perbarui tanggal semester di Kalender Pendidikan untuk periode baru.', 'info'), 1200);
+  };
+};
 const PERANGKAT_URUT = ['atp', 'prota', 'promes', 'kktp', 'modul', 'bahan', 'lkpd', 'rubrik', 'soal'];
 VIEWS.g_perangkat = async () => {
   const u = S.user, [kelas, mapel, pengampu, docs] = await Promise.all([api('listKelas'), api('listMapel'), api('listPengampu'), api('listModul')]), km = {}, mm = {}; kelas.forEach(k => { km[k.kelasId] = k.namaKelas; }); mapel.forEach(m => { mm[m.mapelId] = m.nama; });
