@@ -127,6 +127,13 @@
 #absenRoot .avatar.xl{width:84px;height:84px;font-size:26px}
 #absenRoot .avatar.lg{width:60px;height:60px;font-size:20px}
 #absenRoot .side{display:none}
+#absenRoot .ctxbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 14px;margin:0 0 14px;background:var(--surface,#fff);border:1px solid var(--line);border-radius:16px}
+#absenRoot .ctxbar[hidden]{display:none}
+#absenRoot .ctx-i{display:flex;flex-direction:column;gap:1px;min-width:0}
+#absenRoot .ctx-l{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+#absenRoot .ctx-i b,#absenRoot .ctx-i select{font-size:14px;font-weight:700;color:var(--ink)}
+#absenRoot .ctx-i select{border:0;background:transparent;padding:2px 18px 2px 0;max-width:230px;cursor:pointer;min-height:28px}
+#absenRoot .ctx-t{font-size:12px;font-weight:700;color:var(--ok);background:var(--ok-soft);padding:3px 10px;border-radius:999px}
 #absenRoot main{flex:1;min-width:0;padding:16px 16px calc(var(--nav-h) + 40px + env(safe-area-inset-bottom,0px))}
 #absenRoot .view{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
 #absenRoot .bnav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));width:min(540px,100% - 24px);z-index:40;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--glass-line);border-radius:28px;box-shadow:0 14px 38px rgba(40,40,120,.22);display:flex;padding:6px}
@@ -463,7 +470,7 @@ html,body{background:#fff!important}
         </div>
         <div class="avatar" id="topAv"></div>
       </header>
-      <main><div class="view" id="view"></div></main>
+      <main><div class="ctxbar" id="ctxBar" hidden></div><div class="view" id="view"></div></main>
     </div>
     <nav class="bnav" id="bnav" aria-label="Menu utama"></nav>
   </div>
@@ -2068,7 +2075,7 @@ function navGuru(u) {
   const wali = isWaliU(u), n = [['g_dash', 'Beranda', 'home', 'm'], ['#', 'Administrasi Kelas'], ['g_absenkelas', 'Absensi Kelas', 'clock', 'm'], ['g_nilai', 'Nilai & Leger', 'chart'], ['g_jurnal', 'Jurnal Mengajar', 'book']];
   n.splice(2, 0, ['g_jadwal', 'Jadwal Mengajar', 'clock', 'm']);
   if (wali) n.push(['g_bimbingan', 'Bimbingan Wali', 'users'], ['#', 'Absensi Siswa (Kelas Wali)'], ['w_dash', 'Kehadiran Kelas', 'users', 'm'], ['w_izin', 'Izin/Sakit', 'file'], ['w_rekap', 'Rekap', 'chart']);
-  n.push(['#', 'Modul Ajar'], ['g_cp', 'Capaian Pembelajaran', 'target', ''], ['g_modul', 'Generator Modul Ajar', 'edit', ''], ['g_atp', 'ATP', 'target', ''], ['g_kktp', 'KKTP', 'check', ''], ['g_prota', 'Prota', 'grid', ''], ['g_promes', 'Promes', 'file', ''], ['g_kalender', 'Kalender Pendidikan', 'clock', ''], ['g_bahan', 'Bahan Ajar', 'book', ''], ['g_lkpd', 'LKPD', 'edit', ''], ['g_rubrik', 'Rubrik Penilaian', 'check', ''], ['g_soal', 'Bank Soal', 'book', ''], ['g_perangkat', 'Perangkat Ajar', 'file', '']);
+  n.push(['#', 'Modul Ajar'], ['g_cp', '1. Capaian Pembelajaran', 'target', ''], ['g_atp', '2. ATP', 'target', ''], ['g_kalender', '3. Kalender Pendidikan', 'clock', ''], ['g_prota', '4. Prota', 'grid', ''], ['g_promes', '5. Promes', 'file', ''], ['g_kktp', '6. KKTP', 'check', ''], ['g_modul', '7. Generator Modul Ajar', 'edit', ''], ['g_bahan', '8. Bahan Ajar', 'book', ''], ['g_lkpd', '9. LKPD', 'edit', ''], ['g_rubrik', '10. Rubrik Penilaian', 'check', ''], ['g_soal', '11. Bank Soal', 'book', ''], ['g_perangkat', '12. Perangkat Ajar', 'file', '']);
   n.push(['#', 'Evaluasi Belajar'], ['g_analisis', 'Analisis Nilai', 'chart', ''], ['g_butir', 'Analisis Butir Soal', 'target', '']);
   n.push(['#', 'Kedisiplinan'], ['g_pelanggaran', 'Catat Pelanggaran', 'alert', '']);
   if (isBKU(u)) n.push(['g_bk', 'Laporan Pelanggaran', 'alert', '']);
@@ -2137,6 +2144,7 @@ function go(route, params) {
 }
 async function renderView() {
   const id = ++rv, el = $('#view'), fn = VIEWS[S.route];
+  ctxLukis();
   el.innerHTML = skeleton(3);
   try {
     const out = await fn();
@@ -3721,12 +3729,44 @@ ACT.btPdf = () => {
   cetakPdf('Analisis Butir Soal', isi, '', { judulKop: 'Analisis Butir Soal' });
 };
 /* ---- Perangkat Ajar Terpadu: gabungkan dokumen tersimpan per mapel dan tingkat ---- */
-const PERANGKAT_URUT = ['atp', 'kktp', 'prota', 'promes', 'modul', 'bahan', 'lkpd', 'rubrik', 'soal'];
+/* ---- Context Bar: Tahun Ajaran, Semester, Mapel, Fase aktif ---- */
+const CTX_ROUTES = new Set(['g_cp', 'g_atp', 'g_kalender', 'g_prota', 'g_promes', 'g_kktp', 'g_modul', 'g_bahan', 'g_lkpd', 'g_rubrik', 'g_soal', 'g_perangkat', 'g_analisis', 'g_butir', 'a_cp', 'a_kalender']);
+const ctxBaca = () => { try { return JSON.parse(localStorage.getItem('nerinKonteks:' + S.user.userId) || '{}') || {}; } catch (e) { return {}; } };
+const ctxTulis = () => { try { const c = S.cache.ctx; localStorage.setItem('nerinKonteks:' + S.user.userId, JSON.stringify({ sem: c.sem, mapel: c.mapel, fase: c.fase })); } catch (e) { /* abaikan */ } };
+const ctxAmbil = async () => {
+  if (S.cache.ctx) return S.cache.ctx;
+  const kal = await api('getKalender').catch(() => null) || {}, hari = wibParts(Date.now()).tanggal, sm = kal.sem || {};
+  let sem = semSekarang() === 'gasal' ? 'Ganjil' : 'Genap'; if (sm.gasal && hari >= sm.gasal.mulai && hari <= sm.gasal.selesai) sem = 'Ganjil'; else if (sm.genap && hari >= sm.genap.mulai && hari <= sm.genap.selesai) sem = 'Genap';
+  const c = { ta: kal.tahunAjaran || '', sem, mapel: '', fase: '', mapelOpt: [], faseOpt: {}, guru: S.user.role !== 'admin' };
+  if (c.guru) {
+    const [pg, kl, mp] = await Promise.all([api('listPengampu'), api('listKelas'), api('listMapel')]), kn = {}, mn = {}; kl.forEach(k => { kn[k.kelasId] = k.namaKelas; }); mp.forEach(m => { mn[m.mapelId] = m.nama; });
+    pg.filter(p => p.guruId === S.user.userId && mn[p.mapelId]).forEach(p => { const m = mn[p.mapelId], f = faseDari(kn[p.kelasId]); if (c.mapelOpt.indexOf(m) < 0) { c.mapelOpt.push(m); c.faseOpt[m] = []; } if (f && c.faseOpt[m].indexOf(f) < 0) c.faseOpt[m].push(f); });
+    c.mapelOpt.sort(); c.mapel = c.mapelOpt[0] || ''; c.fase = (c.faseOpt[c.mapel] || [])[0] || '';
+  }
+  const o = ctxBaca(); if (o.sem === 'Ganjil' || o.sem === 'Genap') c.sem = o.sem; if (c.guru && o.mapel && c.mapelOpt.indexOf(o.mapel) > -1) { c.mapel = o.mapel; c.fase = (c.faseOpt[o.mapel] || []).indexOf(o.fase) > -1 ? o.fase : (c.faseOpt[o.mapel] || [])[0] || ''; }
+  return (S.cache.ctx = c);
+};
+const ctxSinkron = () => { const c = S.cache.ctx, mf = S.cache.modForm || {}; Object.keys(mf).forEach(j => { if (c.mapel) mf[j].mapel = c.mapel; if (c.fase) mf[j].fase = c.fase; mf[j].semester = c.sem; if (c.ta) mf[j].tahunAjaran = c.ta; }); };
+async function ctxLukis() {
+  const bar = $('#ctxBar'); if (!bar) return; const ok = S.user && CTX_ROUTES.has(S.route) && ['admin', 'guru', 'walikelas', 'bk'].indexOf(S.user.role) > -1; if (!ok) { bar.hidden = true; return; }
+  let c; try { c = await ctxAmbil(); } catch (e) { bar.hidden = true; return; }
+  const opt = (a, cur) => a.map(x => '<option' + (x === cur ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+  bar.innerHTML = '<span class="ctx-t">Konteks aktif</span><div class="ctx-i"><span class="ctx-l">Tahun ajaran</span><b>' + (c.ta ? esc(c.ta) : '<span class="muted">belum diatur</span>') + '</b></div>' +
+    '<label class="ctx-i"><span class="ctx-l">Semester</span><select id="cxSem" aria-label="Semester aktif">' + opt(['Ganjil', 'Genap'], c.sem) + '</select></label>' +
+    (c.guru && c.mapelOpt.length ? '<label class="ctx-i"><span class="ctx-l">Mata pelajaran</span><select id="cxMapel" aria-label="Mapel aktif">' + opt(c.mapelOpt, c.mapel) + '</select></label>' + (((c.faseOpt[c.mapel] || []).length) ? '<label class="ctx-i"><span class="ctx-l">Fase</span><select id="cxFase" aria-label="Fase aktif">' + opt(c.faseOpt[c.mapel], c.fase) + '</select></label>' : '') : '') +
+    (!c.ta && S.user.role === 'admin' ? '<span class="small muted">Atur tahun ajaran di Kalender Pendidikan.</span>' : '');
+  bar.hidden = false;
+  const ubah = () => { ctxTulis(); ctxSinkron(); ctxLukis(); if (S.route !== 'g_cp' && S.route !== 'a_cp') renderView(); };
+  $('#cxSem').onchange = e => { c.sem = e.target.value; ubah(); };
+  if ($('#cxMapel')) $('#cxMapel').onchange = e => { c.mapel = e.target.value; c.fase = (c.faseOpt[c.mapel] || [])[0] || ''; ubah(); };
+  if ($('#cxFase')) $('#cxFase').onchange = e => { c.fase = e.target.value; ubah(); };
+}
+const PERANGKAT_URUT = ['atp', 'prota', 'promes', 'kktp', 'modul', 'bahan', 'lkpd', 'rubrik', 'soal'];
 VIEWS.g_perangkat = async () => {
   const u = S.user, [kelas, mapel, pengampu, docs] = await Promise.all([api('listKelas'), api('listMapel'), api('listPengampu'), api('listModul')]), km = {}, mm = {}; kelas.forEach(k => { km[k.kelasId] = k.namaKelas; }); mapel.forEach(m => { mm[m.mapelId] = m.nama; });
-  const mine = pengampu.filter(p => p.guruId === u.userId && km[p.kelasId] && mm[p.mapelId]), head = pageHead('Perangkat Ajar', 'Kumpulkan ATP, KKTP, Prota, Promes, modul, LKPD, rubrik, dan soal menjadi satu berkas untuk supervisi.');
+  const mine = pengampu.filter(p => p.guruId === u.userId && km[p.kelasId] && mm[p.mapelId]), head = pageHead('Perangkat Ajar', 'Gabungkan CP, ATP, Prota, Promes, KKTP, modul, bahan ajar, LKPD, rubrik, dan soal yang sudah jadi menjadi satu berkas per mapel dan tingkat.');
   const mapelOpts = Array.from(new Set(mine.map(p => mm[p.mapelId]))).sort(); if (!mapelOpts.length) return { html: head + '<div class="card">' + emptyBox('Anda belum ditetapkan sebagai pengampu mapel.', 'file') + '</div>' };
-  const mp = mapelOpts.indexOf(S.params.m) > -1 ? S.params.m : mapelOpts[0], tOpts = Array.from(new Set(mine.filter(p => mm[p.mapelId] === mp).map(p => tingkatDari(km[p.kelasId])).filter(Boolean))).sort((a, b) => KKTP_TINGKAT.indexOf(a) - KKTP_TINGKAT.indexOf(b)), tg = tOpts.indexOf(S.params.t) > -1 ? S.params.t : (tOpts[0] || '');
+  const cx = await ctxAmbil().catch(() => ({})), mp = mapelOpts.indexOf(S.params.m) > -1 ? S.params.m : (mapelOpts.indexOf(cx.mapel) > -1 ? cx.mapel : mapelOpts[0]), tOpts = Array.from(new Set(mine.filter(p => mm[p.mapelId] === mp).map(p => tingkatDari(km[p.kelasId])).filter(Boolean))).sort((a, b) => KKTP_TINGKAT.indexOf(a) - KKTP_TINGKAT.indexOf(b)), tg = tOpts.indexOf(S.params.t) > -1 ? S.params.t : (tOpts.find(x => faseDari(x) === cx.fase) || tOpts[0] || '');
   const cocok = docs.filter(d => String((d.meta || {}).mapel || '').trim().toLowerCase() === mp.toLowerCase() && (!tg || tingkatDari((d.meta || {}).kelas) === tg)).sort((a, b) => PERANGKAT_URUT.indexOf(a.jenis || 'modul') - PERANGKAT_URUT.indexOf(b.jenis || 'modul') || String(a.judul).localeCompare(String(b.judul)));
   S.cache.pgDocs = cocok; S.cache.pgSel = { mp, tg };
   const ada = new Set(cocok.map(d => d.jenis || 'modul')), kurang = PERANGKAT_URUT.filter(j => !ada.has(j)).map(j => DOK[j].nama);
@@ -3737,12 +3777,14 @@ VIEWS.g_perangkat = async () => {
   return { html, after: () => { const g = () => go(S.route, { m: $('#pgM').value, t: '' }); $('#pgM').onchange = g; $('#pgT').onchange = () => go(S.route, { m: $('#pgM').value, t: $('#pgT').value }); } };
 };
 async function pgSusun() {
-  const ids = $$('.pgCk').filter(c => c.checked).map(c => c.value), sel = S.cache.pgDocs.filter(d => ids.indexOf(d.id) > -1), { mp, tg } = S.cache.pgSel, ta = (await api('getKktp')).tahunAjaran || '';
+  const ids = $$('.pgCk').filter(c => c.checked).map(c => c.value), sel = S.cache.pgDocs.filter(d => ids.indexOf(d.id) > -1), { mp, tg } = S.cache.pgSel, ta = ((await ctxAmbil().catch(() => ({}))).ta) || (await api('getKktp')).tahunAjaran || '';
   if (!sel.length) { toast('Pilih minimal satu dokumen.', 'warn'); return null; }
   const kc = $('#pgKktp') && $('#pgKktp').checked ? await api('getKktp') : null, wide = sel.some(d => DOK[d.jenis || 'modul'].lebar);
-  const toc = '<ol>' + sel.map(d => '<li>' + esc(DOK[d.jenis || 'modul'].nama) + ': ' + esc(d.judul) + '</li>').join('') + (kc ? '<li>Daftar KKTP, Predikat, dan Rentang Nilai</li>' : '') + '</ol>';
+  const cpd = cpCari(mp, cpGabung(await api('getCp'))), fs = faseDari(tg) || 'E';
+  const toc = '<ol>' + (cpd ? '<li>Capaian Pembelajaran Fase ' + fs + '</li>' : '') + sel.map(d => '<li>' + esc(DOK[d.jenis || 'modul'].nama) + ': ' + esc(d.judul) + '</li>').join('') + (kc ? '<li>Daftar KKTP, Predikat, dan Rentang Nilai</li>' : '') + '</ol>';
   const cover = '<div class="md pg" style="text-align:center;padding-top:40px"><h1 style="font-size:24pt">PERANGKAT PEMBELAJARAN</h1><h2 style="font-size:16pt">' + esc(mp) + ' · Kelas ' + esc(tg) + '</h2><p>Tahun pelajaran ' + esc(ta) + '</p><p>Penyusun: ' + esc(S.user.nama) + '</p><p>' + esc((S.pub || {}).namaSekolah || '') + '</p><div style="text-align:left;max-width:560px;margin:30px auto 0"><b>Daftar isi</b>' + toc + '</div></div>';
-  const body = sel.map(d => '<div class="md pg" style="page-break-before:always">' + mdKeHtml(d.konten) + '</div>').join('') + (kc ? '<div class="pg" style="page-break-before:always"><h2>Daftar KKTP, Predikat, dan Rentang Nilai</h2>' + kktpRingkasHtml(kc) + kktpLegendaHtml(kc) + '</div>' : '');
+  const cpHtml = cpd ? '<div class="md pg" style="page-break-before:always"><h1>Capaian Pembelajaran Fase ' + fs + '</h1><p><b>' + esc(cpd.nama) + '</b></p><p>' + esc(cpTeks(cpd, fs, cpGabung(await api('getCp'))).replace(/^[^:]*: /, '')) + '</p></div>' : '';
+  const body = cpHtml + sel.map(d => '<div class="md pg" style="page-break-before:always">' + mdKeHtml(d.konten) + '</div>').join('') + (kc ? '<div class="pg" style="page-break-before:always"><h2>Daftar KKTP, Predikat, dan Rentang Nilai</h2>' + kktpRingkasHtml(kc) + kktpLegendaHtml(kc) + '</div>' : '');
   return { html: cover + body, wide, mp, tg };
 }
 ACT.pgCetak = async () => { const r = await pgSusun(); if (r) cetakPdf('Perangkat Ajar ' + r.mp + ' ' + r.tg, (r.wide ? '<style>@page{size:A4 landscape}</style>' : '') + r.html, r.mp + ' · Kelas ' + r.tg, { judulKop: 'Perangkat Pembelajaran' }); };
@@ -3767,7 +3809,7 @@ async function kalenderView(adm) {
 }
 VIEWS.a_kalender = () => kalenderView(true); VIEWS.g_kalender = () => kalenderView(false);
 ACT.kalSem = el => go(S.route, { sem: el.dataset.v });
-const kalSimpan = async (kal, msg) => { const r = await run(() => api('saveKalender', kal)); if (r) { toast(msg || 'Tersimpan', 'ok'); reload(); } };
+const kalSimpan = async (kal, msg) => { const r = await run(() => api('saveKalender', kal)); if (r) { S.cache.ctx = null; toast(msg || 'Tersimpan', 'ok'); reload(); } };
 ACT.kalSimpanSem = () => {
   const c = S.cache.kal, kal = JSON.parse(JSON.stringify(c.kal)), err = $('#kalErr'); err.hidden = true; kal.tahunAjaran = $('#kalTA').value; kal.sem[c.sem] = { mulai: $('#kalM').value, selesai: $('#kalS').value };
   try { normKalender(kal); } catch (e) { err.textContent = e.message; err.hidden = false; return; } kalSimpan(kal, 'Semester tersimpan');
@@ -3823,7 +3865,8 @@ const dokView = jenis => async () => {
   const [pengampu, kelas, mapel] = await Promise.all([api('listPengampu'), api('listKelas'), api('listMapel')]), mine = pengampu.filter(p => p.guruId === u.userId), kn = {}, mn = {};
   if (jenis === 'promes') S.cache.modList = await api('listModul');
   kelas.forEach(k => { kn[k.kelasId] = k.namaKelas; }); mapel.forEach(x => { mn[x.mapelId] = x.nama; });
-  const uniq = a => Array.from(new Set(a.filter(Boolean))), dm = uniq(mine.map(p => mn[p.mapelId])), dk = uniq(mine.map(p => kn[p.kelasId])), v = (S.cache.modForm || {})[jenis] || {};
+  const uniq = a => Array.from(new Set(a.filter(Boolean))), dm = uniq(mine.map(p => mn[p.mapelId])), dk = uniq(mine.map(p => kn[p.kelasId])), v0 = (S.cache.modForm || {})[jenis] || {}, cx = await ctxAmbil().catch(() => ({})), dkc = uniq(mine.filter(p => mn[p.mapelId] === (v0.mapel || cx.mapel) && (!(v0.fase || cx.fase) || faseDari(kn[p.kelasId]) === (v0.fase || cx.fase))).map(p => kn[p.kelasId])),
+    v = Object.assign({}, v0, { mapel: v0.mapel || cx.mapel || '', fase: v0.fase || cx.fase || '', kelas: v0.kelas || dkc[0] || '', semester: v0.semester || cx.sem || '', tahunAjaran: v0.tahunAjaran || cx.ta || '' });
   const sel = (id, opts, cur) => '<select class="inp" id="' + id + '">' + opts.map(o => '<option' + (o === cur ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
   const num = (id, lbl, val, a, b) => '<label class="f" for="' + id + '">' + lbl + '<input class="inp" id="' + id + '" type="number" min="' + a + '" max="' + b + '" value="' + val + '"></label>';
   const ta = (id, lbl, val, rows, max) => '<label class="f" for="' + id + '">' + lbl + '<textarea class="inp" id="' + id + '" rows="' + rows + '" maxlength="' + max + '">' + esc(val || '') + '</textarea></label>';
@@ -3833,7 +3876,7 @@ const dokView = jenis => async () => {
   if (jenis === 'modul') h += '<label class="f" for="mdTopik">Topik / materi pokok<input class="inp" id="mdTopik" maxlength="200" placeholder="Contoh: Sistem persamaan linear tiga variabel" value="' + esc(v.topik || '') + '"></label></div>' + ta('mdCp', 'Capaian Pembelajaran / elemen (opsional, tempel dari dokumen resmi)', v.cp, 3, 1500) +
     '<div class="grid2">' + num('mdPert', 'Jumlah pertemuan', v.pertemuan || 2, 1, 8) + num('mdJp', 'JP per pertemuan', v.jpPer || 2, 1, 8) + '</div><div class="grid2">' + num('mdMenit', 'Menit per JP', v.menitJp || 45, 30, 60) + '<label class="f" for="mdModel">Model pembelajaran' + sel('mdModel', MODUL_MODEL, v.model) + '</label></div><label class="f" for="mdPend">Pendekatan kurikulum' + sel('mdPend', ['Kurikulum Merdeka', 'Pembelajaran Mendalam'], v.pendekatan) + '</label>';
   else if (jenis === 'atp') h += '<label class="f" for="mdPend">Pendekatan kurikulum' + sel('mdPend', ['Kurikulum Merdeka', 'Pembelajaran Mendalam'], v.pendekatan) + '</label></div>' + ta('mdCp', 'Capaian Pembelajaran (disarankan, tempel dari dokumen resmi)', v.cp, 5, 1500) + '<div class="grid2">' + num('mdJpm', 'JP per pekan', v.jpMinggu || 3, 1, 12) + num('mdPekan', 'Pekan efektif per tahun', v.pekan || 36, 10, 45) + '</div>';
-  else if (jenis === 'kktp') h += '<label class="f" for="mdSem">Semester' + sel('mdSem', ['Ganjil', 'Genap'], v.semester || (semSekarang() === 'gasal' ? 'Ganjil' : 'Genap')) + '</label></div><div class="notice" id="kkInfo"></div>' + ta('mdCp', 'Capaian Pembelajaran (opsional, tempel dari dokumen resmi)', v.cp, 3, 1500) + ta('mdDaftar', 'Daftar tujuan pembelajaran (opsional, satu per baris; tempel dari ATP agar dipakai persis). Kosongkan agar AI merumuskan.', v.daftar, 5, 2500);
+  else if (jenis === 'kktp') h += '<label class="f" for="mdSem">Semester' + sel('mdSem', ['Ganjil', 'Genap'], v.semester) + '</label></div><div class="notice" id="kkInfo"></div>' + ta('mdCp', 'Capaian Pembelajaran (opsional, tempel dari dokumen resmi)', v.cp, 3, 1500) + ta('mdDaftar', 'Daftar tujuan pembelajaran (opsional, satu per baris; tempel dari ATP agar dipakai persis). Kosongkan agar AI merumuskan.', v.daftar, 5, 2500);
   else if (jenis === 'lkpd' || jenis === 'bahan' || jenis === 'rubrik') {
     h += '<label class="f" for="mdTopik">' + (jenis === 'rubrik' ? 'Tugas / produk yang dinilai' : 'Topik / materi pokok') + '<input class="inp" id="mdTopik" maxlength="200" placeholder="' + (jenis === 'rubrik' ? 'Contoh: Presentasi hasil proyek energi terbarukan' : 'Contoh: Hukum Newton tentang gerak') + '" value="' + esc(v.topik || '') + '"></label></div>';
     if (jenis === 'rubrik') h += '<div class="grid2"><label class="f" for="mdBentuk">Bentuk penilaian' + sel('mdBentuk', ['Produk / proyek', 'Presentasi', 'Praktik / unjuk kerja', 'Laporan tertulis / esai', 'Diskusi dan sikap', 'Portofolio'], v.bentuk) + '</label>' + num('mdKrit', 'Jumlah kriteria', v.nKrit || 5, 3, 8) + '</div><div class="notice" id="kkInfo"></div>';
@@ -3846,6 +3889,7 @@ const dokView = jenis => async () => {
   else if (jenis === 'soal') h += '<label class="f" for="mdTopik">Topik / materi pokok<input class="inp" id="mdTopik" maxlength="200" placeholder="Contoh: Barisan dan deret aritmetika" value="' + esc(v.topik || '') + '"></label></div>' + ta('mdCp', 'Tujuan pembelajaran / Capaian Pembelajaran (opsional)', v.cp, 3, 1500) +
     '<div class="grid2">' + num('mdNpg', 'Jumlah soal pilihan ganda', v.nPG == null ? 10 : v.nPG, 0, 30) + num('mdNur', 'Jumlah soal uraian', v.nUraian == null ? 3 : v.nUraian, 0, 10) + '</div><div class="grid2"><label class="f" for="mdOpsi">Jumlah opsi PG' + sel('mdOpsi', ['4', '5'], String(v.opsi || 4)) + '</label><label class="f" for="mdLevel">Level kognitif' + sel('mdLevel', MODUL_LEVEL, v.level) + '</label></div><label class="f" for="mdAses">Jenis asesmen' + sel('mdAses', MODUL_ASES, v.jenisAsesmen) + '</label>';
   if (jenis === 'atp' || jenis === 'prota' || jenis === 'promes') h += '<div class="row wrap"><button type="button" class="btn sm soft" data-act="ambilKalender" data-j="' + jenis + '">' + ic('clock', 'sm') + ' Ambil pekan dari Kalender Pendidikan</button></div>';
+  if (TARIK[jenis]) h += tarikBar(jenis) + (TP_FIELD.indexOf(jenis) > -1 ? ta('mdTp', 'Tujuan pembelajaran dan KKTP terpilih (terisi dari tombol Tarik, boleh disunting)', v.tp, 4, 2500) : '');
   h += ta('mdCat', 'Catatan tambahan (opsional: kondisi siswa, sarana, kearifan lokal)', v.catatan, 2, 600);
   const info = jenis === 'promes' ? 'Promes dihitung otomatis: materi dan JP disebar ke pekan efektif. Tanpa daftar materi, AI akan menyusunnya lebih dulu.' : 'AI menyusun dokumen dalam ' + D.bagian.length + ' bagian' + (D.bagian.length > 1 ? ' (sekitar ' + D.bagian.length * 15 + ' detik)' : '') + '. Isi sedetail mungkin agar hasil sesuai kelas Anda.';
   return { html: head + tabs + '<div class="card stack"><div class="notice">' + ic('info') + '<div>' + info + '</div></div>' + h + '<div id="mdErr" class="err" hidden></div><div id="modProg" class="small muted" role="status" aria-live="polite"></div><button class="btn" id="mdGo" data-act="dokGen" data-j="' + jenis + '">' + ic('edit', 'sm') + ' ' + D.go + '</button><button class="btn soft" data-act="dokDraft" data-j="' + jenis + '">' + ic('file', 'sm') + ' Simpan draft</button><button class="btn soft" id="mdPrompt" data-act="dokGen" data-mode="prompt" data-j="' + jenis + '">' + ic('file', 'sm') + ' Salin prompt untuk AI lain</button></div>',
@@ -3878,6 +3922,7 @@ function susunPromptKlien(o) {
   const dasar = 'Mata pelajaran: ' + o.mapel + '\nKelas/Fase: ' + o.kelas + ' / Fase ' + o.fase +
     (o.topik ? '\nTopik/materi pokok: ' + o.topik : '') +
     (o.cp ? '\nCapaian Pembelajaran (dari guru): ' + o.cp : '\nCapaian Pembelajaran: tidak diberikan, rumuskan yang sesuai dengan Capaian Pembelajaran resmi mata pelajaran ini pada fase tersebut') +
+    (o.tp ? '\nTujuan pembelajaran dan kriteria ketercapaian dari guru (pakai sebagai acuan utama, jangan diubah redaksinya):\n' + o.tp : '') +
     (o.catatan ? '\nCatatan guru: ' + o.catatan : '');
   const ctx = o.konteks ? '\n\nKonteks dari bagian sebelumnya (jaga konsistensi, jangan diulang):\n' + o.konteks : '';
   let tugas = '';
@@ -3938,9 +3983,66 @@ const promptGabung = (o, jumlah) => {
   return 'PERAN DAN ATURAN\n' + sys + '\n\nDATA DAN TUGAS\n' + tugas + '\n\nCATATAN PENTING: tulis seluruh hasil dalam satu balasan tanpa kalimat pembuka atau penutup. Bila balasan terpotong, saya akan mengetik "lanjutkan"; teruskan tepat dari bagian yang terpotong.';
 };
 const bersihKode = t => String(t || '').replace(/\r/g, '').replace(/^\s*```[a-z]*\s*\n/i, '').replace(/\n\s*```\s*$/i, '').trim();
+/* ---- Penautan data: tarik TP, JP, dan KKTP dari dokumen tersimpan ---- */
+const TARIK = { modul: ['atp', 'kktp'], soal: ['atp', 'kktp'], kktp: ['atp'], prota: ['atp'], rubrik: ['kktp'], bahan: ['modul', 'atp'], lkpd: ['modul', 'atp'] };
+const TARIK_LBL = { modul: 'Tarik TP, JP, dan KKTP dari ATP/KKTP', soal: 'Tarik TP dan KKTP dari ATP/KKTP', kktp: 'Tarik TP dari ATP', prota: 'Tarik TP dan JP dari ATP', rubrik: 'Tarik TP dan KKTP dari KKTP', bahan: 'Tarik dari Modul Ajar / ATP', lkpd: 'Tarik dari Modul Ajar / ATP' };
+const TP_FIELD = ['modul', 'bahan', 'lkpd', 'rubrik', 'soal'];
+const buangAsesmen = t => /^(asesmen|cadangan|remedial|pengayaan|total|jumlah)\b/i.test(String(t || '').trim());
+function atpRows(md) {
+  const b = mdBaris(md), h = b.findIndex(r => r.some(c => /tujuan pembelajaran/i.test(c)) && r.some(c => /alokasi/i.test(c))); if (h < 0) return [];
+  const iT = b[h].findIndex(c => /tujuan pembelajaran/i.test(c)), iM = b[h].findIndex(c => /materi/i.test(c)), iJ = b[h].findIndex(c => /alokasi/i.test(c));
+  return b.slice(h + 1).filter(r => r[iT] && r[iT].length > 3 && !buangAsesmen(r[iT])).map(r => ({ tp: r[iT], materi: iM > -1 ? r[iM] || '' : '', jp: parseInt(r[iJ], 10) || 0 }));
+}
+function kktpRows(md) {
+  const b = mdBaris(md), h = b.findIndex(r => r.some(c => /tujuan pembelajaran/i.test(c)) && r.some(c => /belum tuntas/i.test(c))); if (h < 0) return [];
+  const H = b[h], ix = re => H.findIndex(c => re.test(c)), iT = ix(/tujuan pembelajaran/i), iB = ix(/belum/i), iC = ix(/cukup/i), iK = H.findIndex(c => /baik/i.test(c) && !/cukup/i.test(c) && !/amat/i.test(c)), iA = ix(/amat/i), iX = ix(/teknik/i);
+  return b.slice(h + 1).filter(r => r[iT] && r[iT].length > 3).map(r => ({ tp: r[iT], belum: r[iB] || '', cukup: r[iC] || '', baik: iK > -1 ? r[iK] || '' : '', amat: r[iA] || '', teknik: iX > -1 ? r[iX] || '' : '' }));
+}
+function modulTujuan(md) {
+  const L = String(md || '').replace(/\r/g, '').split('\n'), i = L.findIndex(l => /^#{1,4}\s.*tujuan pembelajaran/i.test(l)); if (i < 0) return '';
+  const out = []; for (let k = i + 1; k < L.length && !/^#{1,4}\s/.test(L[k]); k++) if (L[k].trim()) out.push(L[k].trim()); return out.join('\n').slice(0, 1200);
+}
+const tarikCocok = (d, jenis, mapel, fase) => (d.jenis || 'modul') === jenis && cpNorm((d.meta || {}).mapel) === cpNorm(mapel) && (!fase || (d.meta || {}).fase === fase || faseDari((d.meta || {}).kelas) === fase);
+const tarikBar = jenis => '<div class="row wrap" style="gap:6px;align-items:center"><button type="button" class="btn sm soft" data-act="tarik" data-j="' + jenis + '">' + ic('download', 'sm') + ' ' + TARIK_LBL[jenis] + '</button><span class="small muted">mengikuti mapel dan fase pada formulir</span></div>';
+ACT.tarik = async el => {
+  const jenis = el.dataset.j, mapel = $('#mdMapel').value.trim(), fase = $('#mdFase').value, semua = await api('listModul'), src = TARIK[jenis];
+  const dok = t => semua.filter(d => tarikCocok(d, t, mapel, fase));
+  const nama = { atp: 'ATP', kktp: 'KKTP', modul: 'Modul Ajar' };
+  const sec = t => {
+    const L = dok(t); if (!L.length) return '<div class="card flat stack"><b>' + nama[t] + '</b><div class="small muted">Belum ada ' + nama[t] + ' tersimpan untuk ' + esc(mapel || 'mapel ini') + ' Fase ' + esc(fase) + '. Buat dulu di menu yang bersangkutan, lalu simpan.</div></div>';
+    return '<div class="card flat stack" data-t="' + t + '"><b>' + nama[t] + '</b><select class="inp tkDok" data-t="' + t + '">' + L.map(d => '<option value="' + esc(d.id) + '">' + esc(d.judul) + '</option>').join('') + '</select><div class="tkRows list" data-t="' + t + '" style="max-height:34vh;overflow:auto"></div></div>';
+  };
+  const m = modal('<h3 style="font-size:17px;font-weight:700">Tarik data untuk ' + esc(DOK[jenis].nama) + '</h3><div class="small muted" style="margin:4px 0 10px">Pilih dokumen sumber lalu centang bagian yang dipakai. Sumber dicocokkan dengan mapel ' + esc(mapel || '-') + ' dan Fase ' + esc(fase) + '.</div><div class="stack">' + src.map(sec).join('') + '</div>' +
+    '<div class="row wrap" style="margin-top:12px;gap:6px;justify-content:flex-end"><button class="btn ghost" data-close>Batal</button><button class="btn" id="tkPakai">Pakai yang dipilih</button></div>');
+  const rows = t => { const sel = m.el.querySelector('.tkDok[data-t="' + t + '"]'); if (!sel) return []; const d = semua.find(x => x.id === sel.value); if (!d) return []; return t === 'atp' ? atpRows(d.konten) : t === 'kktp' ? kktpRows(d.konten) : [d]; };
+  const isi = t => {
+    const box = m.el.querySelector('.tkRows[data-t="' + t + '"]'); if (!box) return; const R = rows(t);
+    if (t === 'modul') { box.innerHTML = R.map(d => '<label class="item" style="cursor:pointer"><input type="radio" name="tkModul" value="' + esc(d.id) + '" checked style="margin-right:8px"><div class="grow"><div class="ttl">' + esc(d.meta.topik || d.judul) + '</div><div class="sub">' + esc([d.meta.kelas, d.meta.model].filter(Boolean).join(' · ')) + '</div></div></label>').join(''); return; }
+    box.innerHTML = R.length ? R.map((r, i) => '<label class="item" style="cursor:pointer"><input type="checkbox" class="tkCk" data-t="' + t + '" data-i="' + i + '" style="margin-right:8px"><div class="grow"><div class="ttl" style="font-weight:600">' + esc(r.tp) + '</div><div class="sub">' + (t === 'atp' ? esc(r.materi) + (r.jp ? ' · ' + r.jp + ' JP' : '') : esc(r.baik).slice(0, 120)) + '</div></div></label>').join('') : '<div class="small muted">Tabel pada dokumen ini tidak terbaca. Pastikan memakai kolom Tujuan Pembelajaran' + (t === 'atp' ? ' dan Alokasi (JP)' : ' dan level KKTP') + '.</div>';
+  };
+  src.forEach(isi); m.el.querySelectorAll('.tkDok').forEach(x => { x.onchange = () => isi(x.dataset.t); });
+  m.$('#tkPakai').onclick = () => {
+    const pick = t => Array.from(m.el.querySelectorAll('.tkCk[data-t="' + t + '"]')).filter(c => c.checked).map(c => rows(t)[+c.dataset.i]).filter(Boolean);
+    const A = src.indexOf('atp') > -1 ? pick('atp') : [], K = src.indexOf('kktp') > -1 ? pick('kktp') : [], mr = m.el.querySelector('input[name=tkModul]:checked'), MD = mr ? semua.find(x => x.id === mr.value) : null;
+    if (!A.length && !K.length && !MD) { toast('Centang minimal satu bagian.', 'warn'); return; }
+    const set = (id, v) => { const e = $(id); if (e) e.value = v; };
+    if (jenis === 'prota') set('#mdDaftar', A.filter(r => r.jp > 0).map(r => r.tp.replace(/[|]+/g, '/') + ' | ' + r.jp).join('\n').slice(0, 2500));
+    else if (jenis === 'kktp') set('#mdDaftar', A.map(r => r.tp).join('\n').slice(0, 2500));
+    else {
+      const baris = [];
+      A.forEach((r, i) => baris.push('TP ' + (i + 1) + ': ' + r.tp + (r.materi ? ' (materi: ' + r.materi + (r.jp ? '; ' + r.jp + ' JP' : '') + ')' : (r.jp ? ' (' + r.jp + ' JP)' : ''))));
+      K.forEach(r => baris.push('KKTP - ' + r.tp + ' | Belum tuntas: ' + r.belum + ' | Cukup: ' + r.cukup + ' | Baik: ' + r.baik + ' | Amat baik: ' + r.amat));
+      if (MD) { const tj = modulTujuan(MD.konten); baris.push('Dari modul ajar "' + (MD.meta.topik || MD.judul) + '"' + (tj ? ':\n' + tj : '')); if (MD.meta.topik && !$('#mdTopik').value.trim()) set('#mdTopik', MD.meta.topik); if (MD.meta.model && $('#mdModel')) { const o = Array.from($('#mdModel').options).find(x => x.value === MD.meta.model); if (o) $('#mdModel').value = MD.meta.model; } }
+      const tf = $('#mdTp'); if (tf) { const t = baris.join('\n'); tf.value = t.slice(0, 2500); if (t.length > 2500) toast('Teks dipotong hingga 2.500 karakter. Kurangi pilihan bila perlu.', 'warn'); }
+      if (A.length && !$('#mdTopik').value.trim() && (jenis === 'modul' || jenis === 'soal')) set('#mdTopik', (A[0].materi || A[0].tp).slice(0, 200));
+      const jp = A.reduce((a, r) => a + r.jp, 0); if (jenis === 'modul' && jp > 0 && $('#mdPert')) { const per = parseInt($('#mdJp').value, 10) || 2; set('#mdPert', Math.max(1, Math.min(8, Math.ceil(jp / per)))); toast('Alokasi dari ATP: ' + jp + ' JP, jumlah pertemuan disesuaikan.', 'ok'); }
+    }
+    m.close(); toast('Data terpilih dimuat. Sunting bila perlu.', 'ok');
+  };
+};
 const mdForm = jenis => {
   const g = id => { const e = $(id); return e ? e.value.trim() : ''; }, n = (id, d) => { const e = $(id); return e ? parseInt(e.value, 10) : d; };
-  return { jenis, mapel: g('#mdMapel'), kelas: g('#mdKelas'), fase: $('#mdFase').value, topik: g('#mdTopik'), cp: g('#mdCp'), catatan: g('#mdCat'), daftar: g('#mdDaftar'), tahunAjaran: g('#mdTA'), pendekatan: g('#mdPend') || 'Kurikulum Merdeka', model: g('#mdModel') || MODUL_MODEL[0],
+  return { jenis, mapel: g('#mdMapel'), kelas: g('#mdKelas'), fase: $('#mdFase').value, topik: g('#mdTopik'), cp: g('#mdCp'), tp: g('#mdTp'), catatan: g('#mdCat'), daftar: g('#mdDaftar'), tahunAjaran: g('#mdTA'), pendekatan: g('#mdPend') || 'Kurikulum Merdeka', model: g('#mdModel') || MODUL_MODEL[0],
     pertemuan: n('#mdPert', 2), jpPer: n('#mdJp', 2), menitJp: n('#mdMenit', 45), jpMinggu: n('#mdJpm', 3), pekan: n('#mdPekan', jenis === 'promes' ? 20 : 36), pekan1: n('#mdPekan1', 18), pekan2: n('#mdPekan2', 18), semester: g('#mdSem') || 'Ganjil', tidak: g('#mdTidak'),
     bentuk: g('#mdBentuk'), nKrit: n('#mdKrit', 5), nPG: n('#mdNpg', 10), nUraian: n('#mdNur', 3), opsi: n('#mdOpsi', 4), level: g('#mdLevel') || MODUL_LEVEL[0], jenisAsesmen: g('#mdAses') || MODUL_ASES[0] };
 };
