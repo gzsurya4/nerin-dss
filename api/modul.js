@@ -44,7 +44,7 @@ function bersihkan(b) {
   const o = {
     jenis, bagian: int(b.bagian, 1, JENIS[jenis].bagian, 0),
     mapel: cut(b.mapel, 80), kelas: cut(b.kelas, 30), fase: /^[A-F]$/.test(b.fase) ? b.fase : 'E',
-    topik: cut(b.topik, 200), cp: cut(b.cp, 1500), catatan: cut(b.catatan, 600), daftar: cut(b.daftar, 2500),
+    topik: cut(b.topik, 200), cp: cut(b.cp, 1500), tp: cut(b.tp, 2500), catatan: cut(b.catatan, 600), daftar: cut(b.daftar, 2500),
     jpPer: int(b.jpPer, 1, 8, 2), menitJp: int(b.menitJp, 30, 60, 45), pertemuan: int(b.pertemuan, 1, 8, 2),
     jpMinggu: int(b.jpMinggu, 1, 12, 3), pekan: int(b.pekan, 1, 45, 36), pekan1: int(b.pekan1, 1, 30, 18), pekan2: int(b.pekan2, 1, 30, 18), tidakEfektif: int(b.tidakEfektif, 0, 30, 0),
     semester: b.semester === 'Genap' ? 'Genap' : 'Ganjil', tahunAjaran: cut(b.tahunAjaran, 20),
@@ -74,6 +74,7 @@ function susunPrompt(o) {
   const dasar = 'Mata pelajaran: ' + o.mapel + '\nKelas/Fase: ' + o.kelas + ' / Fase ' + o.fase +
     (o.topik ? '\nTopik/materi pokok: ' + o.topik : '') +
     (o.cp ? '\nCapaian Pembelajaran (dari guru): ' + o.cp : '\nCapaian Pembelajaran: tidak diberikan, rumuskan yang sesuai dengan Capaian Pembelajaran resmi mata pelajaran ini pada fase tersebut') +
+    (o.tp ? '\nTujuan pembelajaran dan kriteria ketercapaian dari guru (pakai sebagai acuan utama, jangan diubah redaksinya):\n' + o.tp : '') +
     (o.catatan ? '\nCatatan guru: ' + o.catatan : '');
   const ctx = o.konteks ? '\n\nKonteks dari bagian sebelumnya (jaga konsistensi, jangan diulang):\n' + o.konteks : '';
   let tugas = '';
