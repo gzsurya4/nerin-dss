@@ -538,6 +538,12 @@ html,body{background:#fff!important}
 #absenRoot:not([data-theme]) .login-card .btn{box-shadow:none}
 #absenRoot:not([data-theme]) .seg button.on{box-shadow:none}
 }
+/* Perbaikan: tab aktif terbaca */
+#absenRoot .topuser{display:flex;align-items:center;gap:12px;margin-left:auto;min-width:0;border:0;background:none;padding:4px 6px 4px 12px;border-radius:999px;cursor:pointer;font:inherit;color:inherit;text-align:right}
+#absenRoot .topuser:hover{background:rgba(127,127,127,.12)}
+#absenRoot[data-theme="light"] .tabs button.on{background:#111;border-color:#111;color:#fff}
+@media (prefers-color-scheme:light){#absenRoot:not([data-theme]) .tabs button.on{background:#111;border-color:#111;color:#fff}
+}
 </style>
 </head>
 <body style="margin:0">
@@ -594,11 +600,10 @@ html,body{background:#fff!important}
         <img id="topLogo" alt="" class="logo brandmini">
         <div class="grow brandmini"><div class="t1" id="topT1">Nerin Smartschool</div><div class="t2" id="topT2"></div></div>
         <div class="spacer"></div>
-        <div style="text-align:right;min-width:0;margin-left:auto">
-          <div class="small bold" id="topName" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw"></div>
-          <div class="xs muted" id="topRole"></div>
-        </div>
-        <div class="avatar" id="topAv"></div>
+        <button type="button" class="topuser" data-act="nav" data-route="profil" aria-label="Buka profil saya" title="Buka profil">
+          <span style="text-align:right;min-width:0"><span class="small bold" id="topName" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw"></span><span class="xs muted" id="topRole" style="display:block"></span></span>
+          <span class="avatar" id="topAv"></span>
+        </button>
       </header>
       <main><div class="ctxbar" id="ctxBar" hidden></div><div class="view" id="view"></div></main>
     </div>
@@ -2778,7 +2783,7 @@ VIEWS.a_siswa = async () => {
   const f = S.params.f || { kelasId: '', q: '' };
   const [users, kelas] = await Promise.all([api('listUsers'), api('listKelas')]);
   S.cache.users = users; S.cache.kelas = kelas.sort((a, b) => String(a.namaKelas).localeCompare(String(b.namaKelas), undefined, { numeric: true }));
-  const html = pageHead('Data Siswa', 'Kelola akun siswa (NIS = username)', '<div class="row wrap"><button class="btn sm soft" data-act="impor">' + ic('upload', 'sm') + ' Impor siswa</button><button class="btn sm" data-act="userForm">' + ic('plus', 'sm') + ' Tambah</button></div>') +
+  const html = pageHead('Data Siswa', 'Kelola akun siswa (NIS = username)', '<div class="row wrap"><button class="btn sm danger" data-act="hapusSemua" data-j="siswa">' + ic('trash', 'sm') + ' Hapus semua</button><button class="btn sm soft" data-act="impor">' + ic('upload', 'sm') + ' Impor siswa</button><button class="btn sm" data-act="userForm">' + ic('plus', 'sm') + ' Tambah</button></div>') +
     '<div class="grid2"><select class="inp" id="fKelas" aria-label="Filter kelas"><option value="">Semua kelas</option>' + kelas.map(k => '<option value="' + esc(k.kelasId) + '"' + (f.kelasId === k.kelasId ? ' selected' : '') + '>' + esc(k.namaKelas) + '</option>').join('') + '</select><input class="inp" id="fQ" type="search" placeholder="Cari nama atau NIS" value="' + esc(f.q) + '" aria-label="Cari siswa"></div>' +
     '<div class="card" id="uList"></div>';
   const paintList = () => {
@@ -2795,7 +2800,7 @@ VIEWS.a_kelas = async () => {
   kelas.sort((a, b) => String(a.namaKelas).localeCompare(String(b.namaKelas), undefined, { numeric: true }));
   const wali = users.filter(u => isGuru(u) && u.status === 'Aktif'), wm = {}, cnt = {}; wali.forEach(w => { wm[w.userId] = w.nama; }); users.forEach(u => { if (u.role === 'siswa') cnt[u.kelasId] = (cnt[u.kelasId] || 0) + 1; });
   S.cache.kelas = kelas; S.cache.walis = wali;
-  const html = pageHead('Data Kelas', kelas.length + ' kelas', '<button class="btn sm" data-act="kelasForm">' + ic('plus', 'sm') + ' Tambah kelas</button>') +
+  const html = pageHead('Data Kelas', kelas.length + ' kelas', '<div class="row wrap"><button class="btn sm danger" data-act="hapusSemua" data-j="kelas">' + ic('trash', 'sm') + ' Hapus semua</button><button class="btn sm" data-act="kelasForm">' + ic('plus', 'sm') + ' Tambah kelas</button></div>') +
     '<div class="card">' + (kelas.length ? '<div class="list">' + kelas.map(k => '<div class="item"><div class="dot-av">' + esc(k.namaKelas.slice(0, 4)) + '</div><div class="grow"><div class="ttl">' + esc(k.namaKelas) + '</div><div class="sub">' + (cnt[k.kelasId] || 0) + ' siswa · Wali: ' + esc(wm[k.waliKelasId] || 'belum ditetapkan') + (k.tahunAjaran ? ' · ' + esc(k.tahunAjaran) : '') + '</div></div><div class="row" style="gap:6px"><button class="btn sm ghost" data-act="kelasForm" data-id="' + esc(k.kelasId) + '" aria-label="Edit kelas">' + ic('edit', 'sm') + '</button><button class="btn sm danger" data-act="hapusKelas" data-id="' + esc(k.kelasId) + '" data-n="' + esc(k.namaKelas) + '" aria-label="Hapus kelas">' + ic('trash', 'sm') + '</button></div></div>').join('') + '</div>' : emptyBox('Belum ada kelas. Tambahkan kelas atau impor siswa dari menu Data Siswa.', 'book')) + '</div>';
   return { html };
 };
@@ -4100,9 +4105,9 @@ VIEWS.g_perangkat = async () => {
   const ada = new Set(cocok.map(d => d.jenis || 'modul')), kurang = PERANGKAT_URUT.filter(j => !ada.has(j)).map(j => DOK[j].nama);
   const pick = '<div class="card flat grid2"><label class="f" for="pgM">Mata pelajaran<select class="inp" id="pgM">' + mapelOpts.map(x => '<option' + (x === mp ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></label><label class="f" for="pgT">Tingkat<select class="inp" id="pgT">' + tOpts.map(x => '<option' + (x === tg ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></label></div>';
   const list = cocok.length ? '<div class="list">' + cocok.map(d => '<label class="item" style="cursor:pointer"><input type="checkbox" class="pgCk" value="' + esc(d.id) + '" checked style="margin-right:8px"><div class="grow"><div class="ttl">' + esc(d.judul) + '</div><div class="sub">' + esc(DOK[d.jenis || 'modul'].nama) + (d.meta.kelas ? ' · ' + esc(d.meta.kelas) : '') + '</div></div></label>').join('') + '</div>' : emptyBox('Belum ada dokumen tersimpan untuk mapel dan tingkat ini. Buat dan simpan dulu di menu Modul Ajar.', 'file');
-  const html = head + pick + '<div class="card stack"><h3>Dokumen tersedia (' + cocok.length + ')</h3>' + (kurang.length ? '<div class="small muted">Belum ada: ' + esc(kurang.join(', ')) + '.</div>' : '<div class="small" style="color:var(--ok)">Semua jenis perangkat sudah tersedia.</div>') + list +
+  const html = head + pick + '<div class="card stack"><h3>Dokumen tersedia (' + cocok.length + ')</h3>' + (kurang.length ? '<div class="small muted">Belum ada: ' + esc(kurang.join(', ')) + '.</div>' : '<div class="small" style="color:var(--ok)">Semua jenis perangkat sudah tersedia.</div>') + (cocok.length ? '<div class="row wrap" style="gap:6px"><button class="btn sm ghost" data-act="pgSemua" data-v="1">Pilih semua</button><button class="btn sm ghost" data-act="pgSemua" data-v="0">Kosongkan pilihan</button><span class="small muted" id="pgHit" aria-live="polite"></span></div>' : '') + list +
     (cocok.length ? '<label class="switch" for="pgKktp"><input type="checkbox" id="pgKktp" checked>Sertakan daftar KKTP, predikat, dan rentang nilai sekolah</label><div class="row wrap" style="gap:6px"><button class="btn" data-act="pgCetak">' + ic('file', 'sm') + ' Cetak satu berkas (PDF)</button><button class="btn soft" data-act="pgWord">' + ic('download', 'sm') + ' Unduh Word</button></div><div class="xs muted">Urutan: ATP, KKTP, Prota, Promes, Modul, Bahan Ajar, LKPD, Rubrik, Soal. Dokumen dicocokkan dari nama mapel dan tingkat kelas (X, XI, XII).</div>' : '') + '</div>';
-  return { html, after: () => { const g = () => go(S.route, { m: $('#pgM').value, t: '' }); $('#pgM').onchange = g; $('#pgT').onchange = () => go(S.route, { m: $('#pgM').value, t: $('#pgT').value }); } };
+  return { html, after: () => { pgHitung(); document.querySelectorAll('.pgCk').forEach(c => { c.onchange = pgHitung; }); const g = () => go(S.route, { m: $('#pgM').value, t: '' }); $('#pgM').onchange = g; $('#pgT').onchange = () => go(S.route, { m: $('#pgM').value, t: $('#pgT').value }); } };
 };
 async function pgSusun() {
   const ids = $$('.pgCk').filter(c => c.checked).map(c => c.value), sel = S.cache.pgDocs.filter(d => ids.indexOf(d.id) > -1), { mp, tg } = S.cache.pgSel, ta = ((await ctxAmbil().catch(() => ({}))).ta) || (await api('getKktp')).tahunAjaran || '';
@@ -4115,6 +4120,8 @@ async function pgSusun() {
   const body = cpHtml + sel.map(d => '<div class="md pg" style="page-break-before:always">' + mdKeHtml(d.konten) + '</div>').join('') + (kc ? '<div class="pg" style="page-break-before:always"><h2>Daftar KKTP, Predikat, dan Rentang Nilai</h2>' + kktpRingkasHtml(kc) + kktpLegendaHtml(kc) + '</div>' : '');
   return { html: cover + body, wide, mp, tg };
 }
+function pgHitung() { const a = [...document.querySelectorAll('.pgCk')], n = a.filter(c => c.checked).length, e = $('#pgHit'); if (e) e.textContent = n + ' dari ' + a.length + ' dokumen dipilih'; }
+ACT.pgSemua = el => { document.querySelectorAll('.pgCk').forEach(c => { c.checked = el.dataset.v === '1'; }); pgHitung(); };
 ACT.pgCetak = async () => { const r = await pgSusun(); if (r) cetakPdf('Perangkat Ajar ' + r.mp + ' ' + r.tg, (r.wide ? '<style>@page{size:A4 landscape}</style>' : '') + r.html, r.mp + ' · Kelas ' + r.tg, { judulKop: 'Perangkat Pembelajaran' }); };
 ACT.pgWord = async () => {
   const r = await pgSusun(); if (!r) return; const html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Perangkat Ajar</title><style>' + modulCss + (r.wide ? '@page{size:A4 landscape}' : '') + '</style></head><body>' + r.html + '</body></html>';
@@ -4688,7 +4695,7 @@ VIEWS.a_guru = async () => {
   S.cache.users = users; S.cache.gurus = gurus;
   const cntT = { '': gurus.length, wali: 0, mapel: 0, bk: 0, kosong: 0 };
   gurus.forEach(g => { const o = tg[g.userId]; if (o.wali.length) cntT.wali++; if (o.n) cntT.mapel++; if (o.bk) cntT.bk++; if (!o.wali.length && !o.n && !o.bk) cntT.kosong++; });
-  const html = pageHead('Data Guru', 'Satu akun guru dapat merangkap guru mapel, wali kelas, dan guru BK.', '<div class="row wrap"><button class="btn sm soft" data-act="imporGuru">' + ic('upload', 'sm') + ' Impor guru</button><button class="btn sm" data-act="guruForm">' + ic('plus', 'sm') + ' Tambah guru</button></div>') +
+  const html = pageHead('Data Guru', 'Satu akun guru dapat merangkap guru mapel, wali kelas, dan guru BK.', '<div class="row wrap"><button class="btn sm danger" data-act="hapusSemua" data-j="guru">' + ic('trash', 'sm') + ' Hapus semua</button><button class="btn sm soft" data-act="imporGuru">' + ic('upload', 'sm') + ' Impor guru</button><button class="btn sm" data-act="guruForm">' + ic('plus', 'sm') + ' Tambah guru</button></div>') +
     '<div class="notice">' + ic('info') + '<div><b>Cara kerja penugasan:</b> data guru dibuat di sini sekali. Tugas <b>wali kelas</b> ditetapkan di <b>Data Kelas / Data Wali Kelas</b>, tugas <b>guru mapel</b> di <b>Mata Pelajaran &gt; Distribusi</b>, dan <b>guru BK</b> dengan centang BK pada formulir guru. Satu guru bisa memiliki semuanya.</div></div>' +
     '<div class="tabs">' + [['', 'Semua'], ['wali', 'Wali Kelas'], ['mapel', 'Guru Mapel'], ['bk', 'BK'], ['kosong', 'Belum bertugas']].map(t => '<button class="' + (f.t === t[0] ? 'on' : '') + '" data-act="gFilter" data-v="' + t[0] + '">' + t[1] + ' (' + cntT[t[0]] + ')</button>').join('') + '</div>' +
     '<input class="inp" id="gQ" type="search" placeholder="Cari nama, username, atau NIP" value="' + esc(f.q) + '" aria-label="Cari guru"><div class="card" id="gList"></div>';
@@ -4780,7 +4787,7 @@ VIEWS.a_mapel = async () => {
   const tabs = '<div class="tabs">' + [['daftar', 'Daftar Mapel'], ['distribusi', 'Distribusi & Pengampu']].map(t => '<button class="' + (tab === t[0] ? 'on' : '') + '" data-act="mpTab" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
   if (tab === 'daftar') {
     const pakai = {}; pengampu.forEach(p => { pakai[p.mapelId] = (pakai[p.mapelId] || 0) + 1; });
-    const html = pageHead('Mata Pelajaran', mapel.length + ' mata pelajaran', '<div class="row wrap"><button class="btn sm soft" data-act="imporMapel">' + ic('upload', 'sm') + ' Impor</button><button class="btn sm" data-act="mapelForm">' + ic('plus', 'sm') + ' Tambah</button></div>') + tabs +
+    const html = pageHead('Mata Pelajaran', mapel.length + ' mata pelajaran', '<div class="row wrap"><button class="btn sm danger" data-act="hapusSemua" data-j="mapel">' + ic('trash', 'sm') + ' Hapus semua</button><button class="btn sm soft" data-act="imporMapel">' + ic('upload', 'sm') + ' Impor</button><button class="btn sm" data-act="mapelForm">' + ic('plus', 'sm') + ' Tambah</button></div>') + tabs +
       '<div class="card">' + (mapel.length ? '<div class="list">' + mapel.map(m => '<div class="item"><div class="dot-av" style="font-size:11px">' + esc(m.kode) + '</div><div class="grow"><div class="ttl">' + esc(m.nama) + '</div><div class="sub">' + (m.kelompok ? esc(m.kelompok) + ' · ' : '') + 'dipakai di ' + (pakai[m.mapelId] || 0) + ' kelas</div></div><div class="row" style="gap:6px"><button class="btn sm ghost" data-act="mapelForm" data-id="' + esc(m.mapelId) + '" aria-label="Edit">' + ic('edit', 'sm') + '</button><button class="btn sm danger" data-act="hapusMapel" data-id="' + esc(m.mapelId) + '" data-n="' + esc(m.nama) + '" aria-label="Hapus">' + ic('trash', 'sm') + '</button></div></div>').join('') + '</div>' : emptyBox('Belum ada mata pelajaran. Tambahkan satu per satu atau impor dari CSV.', 'file')) + '</div>';
     return { html };
   }
@@ -4833,6 +4840,30 @@ ACT.mapelForm = el => {
     try { await api('saveMapel', { mapelId: id || '', kode: m.$('#mpKode').value, nama: m.$('#mpNama').value, kelompok: m.$('#mpKel').value }); m.close(); toast('Mata pelajaran disimpan', 'ok'); reload(); }
     catch (e) { err.textContent = e.message; err.hidden = false; } finally { loading(false); }
   };
+};
+function konfirmKetik(judul, teks, kata, label) {
+  return new Promise(res => {
+    const m = modal('<h3 style="font-size:17px;font-weight:700">' + esc(judul) + '</h3><p class="muted" style="margin:8px 0 12px">' + esc(teks) + '</p><label class="f"><span>Ketik <b>' + esc(kata) + '</b> untuk melanjutkan</span><input class="inp" id="kkIn" autocomplete="off" autocapitalize="characters"></label><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-close>Batal</button><button class="btn danger" id="kkOk" disabled>' + esc(label) + '</button></div>', { onClose: () => res(false) });
+    m.$('#kkIn').oninput = e => { m.$('#kkOk').disabled = e.target.value.trim().toUpperCase() !== kata; };
+    m.$('#kkOk').onclick = () => { res(true); m.el.remove(); };
+  });
+}
+ACT.hapusSemua = async el => {
+  const j = el.dataset.j, kid = j === 'siswa' ? (($('#fKelas') || {}).value || '') : '';
+  let ids = [], fn = 'deleteUser', nama = '', catatan = '';
+  if (j === 'siswa') { const us = await api('listUsers'); ids = us.filter(u => u.role === 'siswa' && (!kid || u.kelasId === kid)).map(u => u.userId); nama = 'siswa' + (kid ? ' pada kelas yang sedang dipilih' : ''); catatan = 'Akun siswa dihapus. Data absensi lama tetap tersimpan.'; }
+  else if (j === 'guru') { const us = await api('listUsers'); ids = us.filter(isGuru).map(u => u.userId); nama = 'guru (termasuk wali kelas dan BK)'; catatan = 'Distribusi pengampu guru yang dihapus ikut terhapus, dan jabatan wali kelasnya dikosongkan.'; }
+  else if (j === 'kelas') { ids = (await api('listKelas')).map(k => k.kelasId); fn = 'deleteKelas'; nama = 'kelas'; catatan = 'Kelas yang masih memiliki siswa akan dilewati. Distribusi pengampu dan jadwal kelas yang dihapus ikut terhapus.'; }
+  else if (j === 'mapel') { ids = (await api('listMapel')).map(m => m.mapelId); fn = 'deleteMapel'; nama = 'mata pelajaran'; catatan = 'Mapel yang masih ada pada distribusi pengampu akan dilewati.'; }
+  else return;
+  if (!ids.length) { toast('Tidak ada data untuk dihapus', 'warn'); return; }
+  if (!(await konfirmKetik('Hapus semua ' + nama + '?', ids.length + ' data akan dihapus dan tidak bisa dikembalikan. ' + catatan + ' Disarankan mengarsipkan atau mencadangkan data lebih dulu.', 'HAPUS', 'Hapus ' + ids.length + ' data'))) return;
+  const r = await run(async () => {
+    let ok = 0, skip = 0;
+    for (let i = 0; i < ids.length; i += 8) { const rs = await Promise.allSettled(ids.slice(i, i + 8).map(id => api(fn, id))); rs.forEach(x => { if (x.status === 'fulfilled') ok++; else skip++; }); }
+    return { ok, skip };
+  });
+  if (r) { toast(r.ok + ' data dihapus' + (r.skip ? ', ' + r.skip + ' dilewati karena masih dipakai' : ''), r.ok ? 'ok' : 'warn'); reload(); }
 };
 ACT.hapusMapel = async el => {
   if (!(await confirmBox('Hapus mata pelajaran?', el.dataset.n + ' akan dihapus. Mapel yang masih ada pada distribusi pengampu tidak dapat dihapus.', 'Hapus', true))) return;
