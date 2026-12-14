@@ -1241,7 +1241,7 @@ const MockDB = (() => {
     { userId: 'guru', username: 'guru', nama: 'Budi Santoso, S.Pd.', role: 'guru', kelasId: '', kelasIds: [], nip: '198505052010011002', bk: false, noHP: '081200000003', status: 'Aktif' },
     { userId: 'bk', username: 'bk', nama: 'Dra. Siti Aminah', role: 'guru', kelasId: '', kelasIds: [], nip: '197512122003122001', bk: true, noHP: '081200000004', status: 'Aktif' },
     { userId: 'siswa', username: 'siswa', nama: 'Siswa Demo', role: 'siswa', kelasId: 'K1', kelasIds: [], noHP: '081230000001', status: 'Aktif' },
-    { userId: '2610002', username: '2610002', nama: 'Aisyah Putri', role: 'siswa', kelasId: 'K1', kelasIds: [], noHP: '081230000002', status: 'Aktif', osis: true }
+    { userId: '2610002', username: '2610002', nama: 'Aisyah Putri', role: 'siswa', kelasId: 'K1', kelasIds: [], noHP: '081230000002', status: 'Aktif', osis: true, sekretaris: true }
   ];
   const kelas = [{ kelasId: 'K1', namaKelas: 'X-1', waliKelasId: 'walikelas', tahunAjaran: '2026/2027' }];
   const mapel = [{ mapelId: 'M1', kode: 'MTK', nama: 'Matematika', kelompok: 'Umum' }, { mapelId: 'M2', kode: 'BIN', nama: 'Bahasa Indonesia', kelompok: 'Umum' }, { mapelId: 'M3', kode: 'IPA', nama: 'Ilmu Pengetahuan Alam', kelompok: 'Umum' }];
@@ -1254,6 +1254,7 @@ const MockDB = (() => {
     { id: 'siswa_' + kemarin.replace(/-/g, ''), userId: 'siswa', nis: 'siswa', nama: 'Siswa Demo', kelasId: 'K1', tanggal: kemarin, status: 'Hadir', jamMasuk: '06:21:10', jamPulang: '14:52:44', fotoMasukId: 'seed:siswa', fotoPulangId: 'seed:siswa', lokasi: '-6.7414,108.3549', jarak: 28, catatan: '', sumber: 'Selfie', curiga: '' },
     { id: '2610002_' + kemarin.replace(/-/g, ''), userId: '2610002', nis: '2610002', nama: 'Aisyah Putri', kelasId: 'K1', tanggal: kemarin, status: 'Terlambat', jamMasuk: '06:48:03', jamPulang: '', fotoMasukId: 'seed:2610002', fotoPulangId: '', lokasi: '-6.7413,108.3551', jarak: 21, catatan: '', sumber: 'Selfie', curiga: '' }
   ];
+  const harian = [];
   const izin = [{ izinId: 'Z001', userId: '2610002', nis: '2610002', nama: 'Aisyah Putri', kelasId: 'K1', mulai: T, selesai: addDays(T, 1), jenis: 'Sakit', alasan: 'Demam dan flu, istirahat di rumah', status: 'Menunggu', catatan: '', lampiranId: '', createdAt: Date.now() }];
   const avatars = {}, fotos = {};
   let seq = 100;
@@ -1265,7 +1266,7 @@ const MockDB = (() => {
   const needPel = () => { if (!S.user || !(S.user.role === 'admin' || S.user.bk)) throw new Error('Anda tidak memiliki akses ke fitur ini.'); };
   const needSess = () => { if (!S.user) throw new Error('Anda tidak memiliki akses ke fitur ini.'); };
   const need = role => { if (!S.user || (role && S.user.role !== role)) throw new Error('Anda tidak memiliki akses ke fitur ini.'); };
-  const pubUser = u => ({ userId: u.userId, username: u.username, nama: u.nama, role: u.role, kelasId: u.kelasId, kelasIds: u.kelasIds || [], nip: u.nip || '', bk: !!u.bk, osis: !!u.osis, noHP: u.noHP, status: u.status, kelasNama: (kelas.find(k => k.kelasId === u.kelasId) || {}).namaKelas || '', waliNama: (u.kelasIds || []).map(id => (kelas.find(k => k.kelasId === id) || {}).namaKelas).filter(Boolean).join(', ') });
+  const pubUser = u => ({ userId: u.userId, username: u.username, nama: u.nama, role: u.role, kelasId: u.kelasId, kelasIds: u.kelasIds || [], nip: u.nip || '', bk: !!u.bk, osis: !!u.osis, sekretaris: !!u.sekretaris, noHP: u.noHP, status: u.status, kelasNama: (kelas.find(k => k.kelasId === u.kelasId) || {}).namaKelas || '', waliNama: (u.kelasIds || []).map(id => (kelas.find(k => k.kelasId === id) || {}).namaKelas).filter(Boolean).join(', ') });
   const needStaff = () => { if (!S.user || !(S.user.role === 'admin' || isGuru(S.user))) throw new Error('Anda tidak memiliki akses ke fitur ini.'); };
   const avatarSvg = who => 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3F6FE8"/><stop offset="1" stop-color="#954E81"/></linearGradient></defs><rect width="480" height="640" fill="url(#g)"/><circle cx="240" cy="250" r="86" fill="#fff" fill-opacity=".85"/><path d="M80 560c0-100 70-160 160-160s160 60 160 160z" fill="#fff" fill-opacity=".85"/><text x="24" y="604" font-family="Arial" font-size="24" font-weight="700" fill="#fff">' + who + ' (foto contoh)</text></svg>');
   return {
@@ -1303,9 +1304,9 @@ const MockDB = (() => {
       if (d.role === 'siswa' && !d.kelasId) throw new Error('Pilih kelas untuk siswa.');
       const rl = d.role === 'walikelas' ? 'guru' : d.role; if (['siswa', 'guru'].indexOf(rl) < 0) throw new Error('Peran tidak valid.');
       const ex = users.find(x => x.userId === un);
-      if (d.userId) { Object.assign(ex, { nama: d.nama.trim(), role: rl, kelasId: rl === 'siswa' ? d.kelasId : '', nip: d.nip || '', bk: !!d.bk, osis: rl === 'siswa' && !!d.osis, noHP: d.noHP || '', status: d.status || 'Aktif' }); return {}; }
+      if (d.userId) { Object.assign(ex, { nama: d.nama.trim(), role: rl, kelasId: rl === 'siswa' ? d.kelasId : '', nip: d.nip || '', bk: !!d.bk, osis: rl === 'siswa' && !!d.osis, sekretaris: rl === 'siswa' && !!d.sekretaris, noHP: d.noHP || '', status: d.status || 'Aktif' }); return {}; }
       if (ex) throw new Error('Username sudah dipakai pengguna lain.');
-      users.push({ userId: un, username: un, nama: d.nama.trim(), role: rl, kelasId: rl === 'siswa' ? d.kelasId : '', kelasIds: [], nip: d.nip || '', bk: !!d.bk, osis: rl === 'siswa' && !!d.osis, noHP: d.noHP || '', status: d.status || 'Aktif' });
+      users.push({ userId: un, username: un, nama: d.nama.trim(), role: rl, kelasId: rl === 'siswa' ? d.kelasId : '', kelasIds: [], nip: d.nip || '', bk: !!d.bk, osis: rl === 'siswa' && !!d.osis, sekretaris: rl === 'siswa' && !!d.sekretaris, noHP: d.noHP || '', status: d.status || 'Aktif' });
       return { passwordBaru: d.password || adm.passwordAwal };
     },
     async deleteUser(id) {
@@ -1463,6 +1464,17 @@ const MockDB = (() => {
     async izinApprovedUser(uid) { return izin.filter(i => i.userId === uid && i.status === 'Disetujui'); },
     async izinApprovedKelas(kid) { return izin.filter(i => i.status === 'Disetujui' && (kid === 'ALL' || i.kelasId === kid)); },
     async izinSaya() { return izin.filter(i => i.userId === S.user.userId).sort((a, b) => b.createdAt - a.createdAt); },
+    async listHarian(f) { need(); return harian.filter(x => (!f.kelasId || x.kelasId === f.kelasId) && (f.tanggal ? x.tanggal === f.tanggal : x.tanggal.slice(0, 7) === f.bulan)).map(x => Object.assign({}, x, { siswa: Object.assign({}, x.siswa) })); },
+    async saveHarian(p) {
+      need(); if (!ahBoleh(S.user, p)) throw new Error('Anda tidak berhak mengisi absen harian kelas ini.');
+      const o = { id: p.kelasId + '_' + p.tanggal, kelasId: p.kelasId, tanggal: p.tanggal, siswa: Object.assign({}, p.siswa), catatan: p.catatan || '', pengisiNama: S.user.nama, updatedAt: Date.now() };
+      const i = harian.findIndex(x => x.id === o.id); if (i > -1) harian[i] = o; else harian.push(o);
+    },
+    async catatIzinManual(p) {
+      need(); const u = users.find(x => x.userId === p.userId && x.role === 'siswa'); if (!u) throw new Error('Siswa tidak ditemukan.');
+      const id = 'Z' + (++seq); izin.unshift({ izinId: id, userId: u.userId, nis: u.userId, nama: u.nama, kelasId: u.kelasId, mulai: p.mulai, selesai: p.selesai, jenis: p.jenis, alasan: p.alasan, status: 'Disetujui', catatan: 'Dicatat manual oleh ' + S.user.nama, lampiranId: '', createdAt: Date.now() });
+      return { izinId: id };
+    },
     async izinList(f) { return izin.filter(i => (!f.kelasId || f.kelasId === 'ALL' || i.kelasId === f.kelasId) && (!f.status || f.status === 'all' || i.status === f.status)).sort((a, b) => b.createdAt - a.createdAt).map(i => Object.assign({}, i)); },
     async ajukanIzin(p) {
       const u = S.user, id = 'Z' + (++seq); if (!p.lampiran) throw new Error(p.jenis === 'Sakit' ? 'Surat keterangan dokter wajib dilampirkan.' : 'Surat izin wajib dilampirkan.');
@@ -1596,7 +1608,7 @@ async function buildFireDB() {
   const uc = { t: 0, list: null };
   const invUsers = () => { uc.t = 0; uc.list = null; };
 
-  const mapUser = (id, d) => ({ userId: id, username: id, nama: d.nama || '', role: d.role || 'siswa', kelasId: d.kelasId || '', kelasIds: d.kelasIds || [], nip: d.nip || '', bk: !!d.bk, osis: !!d.osis, noHP: d.noHP || '', status: d.status || 'Aktif', kelasNama: '', waliNama: '' });
+  const mapUser = (id, d) => ({ userId: id, username: id, nama: d.nama || '', role: d.role || 'siswa', kelasId: d.kelasId || '', kelasIds: d.kelasIds || [], nip: d.nip || '', bk: !!d.bk, osis: !!d.osis, sekretaris: !!d.sekretaris, noHP: d.noHP || '', status: d.status || 'Aktif', kelasNama: '', waliNama: '' });
   const allUsers = async () => { if (uc.list && Date.now() - uc.t < 60000) return uc.list; const r = (await rows(C('users'))).map(x => mapUser(x.id, x)); uc.list = r; uc.t = Date.now(); return r; };
   const recFromDoc = d => {
     const wm = ms(d.waktuMasuk), wp = ms(d.waktuPulang), id = d.id;
@@ -1731,7 +1743,7 @@ async function buildFireDB() {
       if (!/^[0-9+ \-]{0,20}$/.test(hp)) throw new Error('Nomor HP hanya boleh berisi angka.');
       if (d.userId) {
         if (!ex.exists()) throw new Error('Pengguna tidak ditemukan.');
-        const old = ex.data(), oldG = old.role === 'guru' || old.role === 'walikelas', patch = { nama, role, noHP: hp, status, nip: role === 'guru' ? nip : '', bk: role === 'guru' && !!d.bk, osis: role === 'siswa' && !!d.osis };
+        const old = ex.data(), oldG = old.role === 'guru' || old.role === 'walikelas', patch = { nama, role, noHP: hp, status, nip: role === 'guru' ? nip : '', bk: role === 'guru' && !!d.bk, osis: role === 'siswa' && !!d.osis, sekretaris: role === 'siswa' && !!d.sekretaris };
         if (role === 'siswa') { patch.kelasId = d.kelasId; patch.kelasIds = []; }
         else { patch.kelasId = ''; patch.kelasIds = oldG ? (old.kelasIds || []) : []; }
         const b = writeBatch(db); b.update(ref, patch);
@@ -1741,7 +1753,7 @@ async function buildFireDB() {
       if (ex.exists()) throw new Error('Username sudah dipakai pengguna lain.');
       const pw = d.password || (await api.getAdminSettings()).passwordAwal, salt = randHex(12), hash = await pbkdf2(pw, salt);
       const b = writeBatch(db);
-      b.set(ref, { nama, role, kelasId: role === 'siswa' ? d.kelasId : '', kelasIds: [], nip: role === 'guru' ? nip : '', bk: role === 'guru' && !!d.bk, osis: role === 'siswa' && !!d.osis, noHP: hp, status, createdAt: serverTimestamp() });
+      b.set(ref, { nama, role, kelasId: role === 'siswa' ? d.kelasId : '', kelasIds: [], nip: role === 'guru' ? nip : '', bk: role === 'guru' && !!d.bk, osis: role === 'siswa' && !!d.osis, sekretaris: role === 'siswa' && !!d.sekretaris, noHP: hp, status, createdAt: serverTimestamp() });
       b.set(D('salts', un), { salt }); b.set(D('creds', un), { hash });
       await b.commit(); invUsers(); log('TAMBAH_PENGGUNA', un);
       return { passwordBaru: pw };
@@ -1961,6 +1973,23 @@ async function buildFireDB() {
       if (f.status && f.status !== 'all') c.push(where('status', '==', f.status));
       return (await izQ(...c)).sort((a, b) => b.createdAt - a.createdAt);
     },
+    async listHarian(f) {
+      const c = []; if (f.kelasId) c.push(where('kelasId', '==', f.kelasId)); if (f.tanggal) c.push(where('tanggal', '==', f.tanggal)); else if (f.bulan) c.push(where('bulan', '==', f.bulan)); else throw new Error('Filter tanggal atau bulan diperlukan.');
+      return (await rows(query(C('absenHarianKelas'), ...c))).map(x => ({ id: x.id, kelasId: x.kelasId, tanggal: x.tanggal, siswa: x.siswa || {}, catatan: x.catatan || '', pengisiNama: x.pengisiNama || '', updatedAt: x.updatedAt && x.updatedAt.toMillis ? x.updatedAt.toMillis() : 0 }));
+    },
+    async saveHarian(p) {
+      const u = S.user; if (!/^\d{4}-\d{2}-\d{2}$/.test(p.tanggal || '') || !p.kelasId) throw new Error('Tanggal atau kelas tidak valid.');
+      if (!ahBoleh(u, p)) throw new Error('Anda tidak berhak mengisi absen harian kelas ini.');
+      const clean = {}; Object.keys(p.siswa || {}).forEach(k => { if (['H', 'S', 'I', 'A'].indexOf(p.siswa[k]) > -1) clean[k] = p.siswa[k]; });
+      await setDoc(D('absenHarianKelas', p.kelasId + '_' + p.tanggal), { kelasId: p.kelasId, tanggal: p.tanggal, bulan: p.tanggal.slice(0, 7), siswa: clean, catatan: String(p.catatan || '').slice(0, 300), pengisiId: u.userId, pengisiNama: u.nama, updatedAt: serverTimestamp() });
+      log('ABSEN_HARIAN', p.kelasId + ' ' + p.tanggal);
+    },
+    async catatIzinManual(p) {
+      const s = await getDoc(D('users', p.userId)); if (!s.exists() || s.data().role !== 'siswa') throw new Error('Siswa tidak ditemukan.');
+      const id = newId('Z'), d = s.data();
+      await setDoc(D('izin', id), { userId: p.userId, nis: p.userId, nama: d.nama, kelasId: d.kelasId, mulai: p.mulai, selesai: p.selesai, jenis: p.jenis, alasan: p.alasan, status: 'Disetujui', catatan: '', adaLampiran: false, createdAt: serverTimestamp(), dicatatOleh: S.user.nama });
+      log('IZIN_MANUAL', p.userId + ' ' + p.jenis + ' ' + p.mulai); return { izinId: id };
+    },
     async ajukanIzin(p) {
       const u = S.user, id = newId('Z'), b = writeBatch(db), ada = !!p.lampiran; if (!ada) throw new Error(p.jenis === 'Sakit' ? 'Surat keterangan dokter wajib dilampirkan.' : 'Surat izin wajib dilampirkan.');
       if (ada) b.set(D('fotoIzin', id), { data: toDataUrlCheck(p.lampiran, 380000), userId: u.userId, kelasId: u.kelasId, waktu: serverTimestamp() });
@@ -2114,6 +2143,9 @@ let DB = null;
 
 /* ------------------------------ Ikon ------------------------------ */
 const ICONS = {
+  calcheck: '<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 3v3M16 3v3M9 15l2 2 4-4"/>',
+  report: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 17v-3M12 17v-5M15 17v-2"/>',
+  medkit: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M12 11v5M9.5 13.5h5"/>',
   calendar: '<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 3v3M16 3v3"/>',
   calrows: '<rect x="3" y="4.5" width="18" height="16.5" rx="2"/><path d="M3 9.5h18M8 13.5h8M8 17h5M8 3v3M16 3v3"/>',
   timetable: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M9 10v11M3 15.5h18"/>',
@@ -2206,9 +2238,11 @@ const ABS_FN = { absKelasDay: 1, absKelasMonth: 1, absAllDay: 1, absUserMonth: 1
 async function absDariKelas(fn, args) {
   const f = fn === 'absKelasDay' ? { tanggal: args[1] } : fn === 'absAllDay' ? { tanggal: args[0] } : { bulan: args[1] };
   const kid = fn === 'absKelasDay' || fn === 'absKelasMonth' ? args[0] : 'ALL';
-  const [sesi, siswa] = await Promise.all([DB.listSesi(f), DB.listSiswa(kid)]), sm = {}; siswa.forEach(u => { sm[u.userId] = u; });
+  const [sesi, siswa, hh] = await Promise.all([DB.listSesi(f), DB.listSiswa(kid), DB.listHarian(f).catch(() => [])]), sm = {}; siswa.forEach(u => { sm[u.userId] = u; });
   const g = {}; sesi.forEach(x => Object.keys(x.siswa || {}).forEach(n => { if (!sm[n] || (fn === 'absUserMonth' && n !== args[0])) return; (g[n + '|' + x.tanggal] = g[n + '|' + x.tanggal] || []).push(x.siswa[n]); }));
-  return Object.keys(g).map(k => { const [n, tgl] = k.split('|'), c = g[k], u = sm[n], st = c.indexOf('H') > -1 ? 'Hadir' : c.indexOf('S') > -1 ? 'Sakit' : c.indexOf('I') > -1 ? 'Izin' : 'Alpha';
+  const AHM = { H: 'Hadir', S: 'Sakit', I: 'Izin', A: 'Alpha' }, ov = {};   // Absen Harian Kelas (sekretaris) menjadi sumber utama bila ada
+  hh.forEach(x => Object.keys(x.siswa || {}).forEach(n => { if (!sm[n] || (fn === 'absUserMonth' && n !== args[0]) || !AHM[x.siswa[n]]) return; ov[n + '|' + x.tanggal] = AHM[x.siswa[n]]; }));
+  return Array.from(new Set(Object.keys(g).concat(Object.keys(ov)))).map(k => { const [n, tgl] = k.split('|'), c = g[k] || [], u = sm[n], st = ov[k] || (c.indexOf('H') > -1 ? 'Hadir' : c.indexOf('S') > -1 ? 'Sakit' : c.indexOf('I') > -1 ? 'Izin' : 'Alpha');
     return { id: n + '_' + tgl.replace(/-/g, ''), userId: n, nis: u.username || n, nama: u.nama, kelasId: u.kelasId, tanggal: tgl, status: st, jamMasuk: '', jamPulang: '', fotoMasukId: '', fotoPulangId: '', lokasi: '', jarak: '', catatan: 'Absensi kelas (manual)', sumber: 'Manual', curiga: '', mode: '' }; });
 }
 async function api(fn, ...args) {
@@ -2284,13 +2318,14 @@ function paintHeader() {
 
 /* ============================ NAVIGASI & SHELL ============================ */
 /* Item menu: [route, label, ikon, 'm' = tampil di bilah bawah ponsel, 'soon' = modul tahap berikutnya]. ['#', 'JUDUL'] = judul grup. */
-const NAV_IC = {a_kelas: 'school', a_siswa: 'gradcap', a_guru: 'idcard', a_mapel: 'booklist', a_izin: 'mail', a_jadwalmengajar: 'timetable', a_kalender: 'calendar', a_periode: 'layers', a_absenkelas: 'checklist', a_nilai: 'trend', a_jurnal: 'notebook', a_bimbingan: 'chat', a_panggilan: 'bell', g_absenkelas: 'checklist', g_nilai: 'trend', g_jurnal: 'notebook', g_arsip: 'archive', g_jadwal: 'timetable', g_bimbingan: 'chat', w_izin: 'mail', g_atp: 'route', g_kalender: 'calendar', g_prota: 'layers', g_promes: 'calrows', g_modul: 'edit', g_bahan: 'bookopen', g_lkpd: 'clipboard', g_rubrik: 'star', g_soal: 'help', g_perangkat: 'folder', g_analisis: 'pie', g_butir: 'sliders', g_bk: 'scale', izin: 'mail'};
+const NAV_IC = {s_ahInput: 'calcheck', a_ahInput: 'calcheck', a_ahLaporan: 'report', a_ahIzin: 'medkit', g_ahInput: 'calcheck', g_ahLaporan: 'report', g_ahIzin: 'medkit', a_kelas: 'school', a_siswa: 'gradcap', a_guru: 'idcard', a_mapel: 'booklist', a_izin: 'mail', a_jadwalmengajar: 'timetable', a_kalender: 'calendar', a_periode: 'layers', a_absenkelas: 'checklist', a_nilai: 'trend', a_jurnal: 'notebook', a_bimbingan: 'chat', a_panggilan: 'bell', g_absenkelas: 'checklist', g_nilai: 'trend', g_jurnal: 'notebook', g_arsip: 'archive', g_jadwal: 'timetable', g_bimbingan: 'chat', w_izin: 'mail', g_atp: 'route', g_kalender: 'calendar', g_prota: 'layers', g_promes: 'calrows', g_modul: 'edit', g_bahan: 'bookopen', g_lkpd: 'clipboard', g_rubrik: 'star', g_soal: 'help', g_perangkat: 'folder', g_analisis: 'pie', g_butir: 'sliders', g_bk: 'scale', izin: 'mail'};
 const navIc = n => NAV_IC[n[0]] || n[2];
 const NAV_SISWA = [['beranda', 'Beranda', 'home', 'm'], ['absen', 'Absen', 'camera', 'm'], ['izin', 'Izin/Sakit', 'file', 'm'], ['riwayat', 'Riwayat', 'clock', 'm'], ['s_disiplin', 'Kedisiplinan', 'alert'], ['profil', 'Profil', 'user']];
 const NAV_ADMIN = [
   ['a_dash', 'Dashboard', 'grid', 'm'],
   ['#', 'Data Master'], ['a_kelas', 'Data Kelas', 'book'], ['a_siswa', 'Data Siswa', 'users'], ['a_guru', 'Data Guru', 'user'], ['a_wali', 'Data Wali Kelas', 'shield'], ['a_mapel', 'Mata Pelajaran', 'file'],
   ['#', 'Absensi Siswa'], ['a_laporan', 'Laporan Absensi', 'chart', 'm'], ['a_izin', 'Izin/Sakit', 'file', 'm'],
+  ['#', 'Absen Harian Kelas'], ['a_ahInput', 'Input Absen Harian', 'clock'], ['a_ahLaporan', 'Laporan Absensi', 'chart'], ['a_ahIzin', 'Pengajuan Izin/Sakit', 'file'],
   ['#', 'Administrasi Kelas'], ['a_jadwalmengajar', 'Jadwal Mengajar', 'clock'], ['a_kalender', 'Kalender Pendidikan', 'clock'], ['a_periode', 'Periode & Arsip', 'clock'], ['a_cp', 'Capaian Pembelajaran', 'target'], ['a_absenkelas', 'Absensi Kelas', 'clock'], ['a_nilai', 'Nilai & Leger', 'chart'], ['a_jurnal', 'Jurnal Mengajar', 'book'], ['a_bimbingan', 'Bimbingan Wali', 'users'],
   ['#', 'Catatan Kedisiplinan'], ['a_pelanggaran', 'Laporan Pelanggaran', 'alert', ''], ['a_pernyataan', 'Surat Pernyataan', 'file', ''], ['a_panggilan', 'Surat Panggilan Ortu', 'file', ''],
   ['#', 'Sistem'], ['a_setting', 'Pengaturan', 'gear', 'm'], ['profil', 'Profil', 'user']
@@ -2299,6 +2334,7 @@ function navGuru(u) {
   const wali = isWaliU(u), n = [['g_dash', 'Beranda', 'home', 'm'], ['#', 'Administrasi Kelas'], ['g_absenkelas', 'Absensi Kelas', 'clock', 'm'], ['g_nilai', 'Nilai & Leger', 'chart'], ['g_jurnal', 'Jurnal Mengajar', 'book'], ['g_arsip', 'Arsip Periode', 'file']];
   n.splice(2, 0, ['g_jadwal', 'Jadwal Mengajar', 'clock', 'm']);
   if (wali) n.push(['g_bimbingan', 'Bimbingan Wali', 'users'], ['#', 'Absensi Siswa (Kelas Wali)'], ['w_dash', 'Kehadiran Kelas', 'users', 'm'], ['w_izin', 'Izin/Sakit', 'file'], ['w_rekap', 'Rekap', 'chart']);
+  if (isBKU(u)) n.push(['#', 'Absen Harian Kelas'], ['g_ahInput', 'Input Absen Harian', 'clock'], ['g_ahLaporan', 'Laporan Absensi', 'chart'], ['g_ahIzin', 'Pengajuan Izin/Sakit', 'file']);
   n.push(['#', 'Modul Ajar'], ['g_cp', '1. Capaian Pembelajaran', 'target', ''], ['g_atp', '2. ATP', 'target', ''], ['g_kalender', '3. Kalender Pendidikan', 'clock', ''], ['g_prota', '4. Prota', 'grid', ''], ['g_promes', '5. Promes', 'file', ''], ['g_kktp', '6. KKTP', 'check', ''], ['g_modul', '7. Generator Modul Ajar', 'edit', ''], ['g_bahan', '8. Bahan Ajar', 'book', ''], ['g_lkpd', '9. LKPD', 'edit', ''], ['g_rubrik', '10. Rubrik Penilaian', 'check', ''], ['g_soal', '11. Bank Soal', 'book', ''], ['g_perangkat', '12. Perangkat Ajar', 'file', '']);
   n.push(['#', 'Evaluasi Belajar'], ['g_analisis', 'Analisis Nilai', 'chart', ''], ['g_butir', 'Analisis Butir Soal', 'target', '']);
   n.push(['#', 'Kedisiplinan'], ['g_pelanggaran', 'Catat Pelanggaran', 'alert', '']);
@@ -2306,7 +2342,8 @@ function navGuru(u) {
   n.push(['profil', 'Profil', 'user', 'm']);
   return n;
 }
-const navItems = () => (!S.user ? [] : S.user.role === 'siswa' ? NAV_SISWA : S.user.role === 'admin' ? NAV_ADMIN : navGuru(S.user));
+const navSiswa = u => (u.sekretaris ? NAV_SISWA.slice(0, 5).concat([['s_ahInput', 'Absen Harian Kelas', 'calcheck']], NAV_SISWA.slice(5)) : NAV_SISWA);
+const navItems = () => (!S.user ? [] : S.user.role === 'siswa' ? navSiswa(S.user) : S.user.role === 'admin' ? NAV_ADMIN : navGuru(S.user));
 function navLayout() {
   const all = navItems(), items = all.filter(n => n[0] !== '#'), prim = items.filter(n => n[3] === 'm');
   const shown = prim.length ? prim.slice(0, 4) : (items.length > 5 ? items.slice(0, 4) : items);
@@ -2710,15 +2747,15 @@ VIEWS.w_dash = async () => {
   return { html, after: () => { $('#tglPick').onchange = e => { if (e.target.value) go('w_dash', Object.assign({}, S.params, { tanggal: e.target.value })); }; } };
 };
 
-async function izinPage(admin) {
-  const route = admin ? 'a_izin' : 'w_izin', st = S.params.status || 'Menunggu';
+async function izinPage(admin, rt, manual) {
+  const route = rt || (admin ? 'a_izin' : 'w_izin'), st = S.params.status || 'Menunggu';
   let kt, kelasId, ks = [];
   if (admin) { ks = (await api('listKelas')).sort((a, b) => String(a.namaKelas).localeCompare(String(b.namaKelas), undefined, { numeric: true })); kelasId = S.params.kelasId || 'ALL'; }
   else { kt = await kelasTabs(S.params.kelasId); kelasId = kt.id; if (!kelasId) return { html: pageHead('Pengajuan Izin') + '<div class="card">' + emptyBox('Anda belum ditetapkan sebagai wali kelas.', 'file') + '</div>' }; }
   const list = await api('izinList', { kelasId, status: st });
   const km = {}; if (admin) ks.forEach(k => { km[k.kelasId] = k.namaKelas; }); else kt.ks.forEach(k => { km[k.kelasId] = k.namaKelas; });
   const stTabs = [['Menunggu', 'Menunggu'], ['Disetujui', 'Disetujui'], ['Ditolak', 'Ditolak'], ['all', 'Semua']];
-  const html = pageHead('Pengajuan Izin / Sakit', admin ? 'Admin dapat menyetujui atau menolak pengajuan dari semua kelas.' : '') +
+  const html = pageHead('Pengajuan Izin / Sakit', admin ? (manual ? 'Verifikasi pengajuan siswa, atau catat izin/sakit dari laporan sekretaris kelas.' : 'Admin dapat menyetujui atau menolak pengajuan dari semua kelas.') : '', manual ? '<button class="btn sm" data-act="ahIzinBaru">' + ic('plus', 'sm') + ' Catat izin/sakit</button>' : '') + (manual ? ahTabs('Izin') : '') +
     (admin ? '<label class="f sr" for="izKelas">Kelas</label><select class="inp" id="izKelas"><option value="ALL">Semua kelas</option>' + ks.map(k => '<option value="' + esc(k.kelasId) + '"' + (kelasId === k.kelasId ? ' selected' : '') + '>' + esc(k.namaKelas) + '</option>').join('') + '</select>' : kelasTabsHtml(kt.ks, kt.id, 'pilihKelas')) +
     '<div class="tabs">' + stTabs.map(t => '<button class="' + (st === t[0] ? 'on' : '') + '" data-act="izinFilter" data-v="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>' +
     (list.length ? '<div class="stack s8">' + list.map(i => '<div class="card stack s8"><div class="row"><div class="dot-av">' + esc(initials(i.nama)) + '</div><div class="grow"><div class="bold">' + esc(i.nama) + '</div><div class="small muted">NIS ' + esc(i.nis) + ' · ' + esc(km[i.kelasId] || '-') + '</div></div>' + pill(i.status) + '</div>' +
@@ -2728,6 +2765,139 @@ async function izinPage(admin) {
 }
 VIEWS.w_izin = () => izinPage(false);
 VIEWS.a_izin = () => izinPage(true);
+VIEWS.a_ahIzin = () => izinPage(true, 'a_ahIzin', true);
+VIEWS.g_ahIzin = () => izinPage(true, 'g_ahIzin', true);
+
+/* ============================ ABSEN HARIAN KELAS ============================
+   Absen manual per kelas per hari. Sumber data: laporan sekretaris kelas, dicatat oleh admin / guru BK.
+   Bila absen manual aktif, data ini menjadi status awal Absensi Kelas guru mapel dan sumber rekap harian. */
+/* Admin dan guru BK: semua kelas, semua tanggal. Sekretaris (akun siswa): hanya kelasnya sendiri dan hanya hari ini. */
+function ahBoleh(u, p) { return u.role === 'admin' || (u.role === 'guru' && !!u.bk) || (u.role === 'siswa' && !!u.sekretaris && p.kelasId === u.kelasId && p.tanggal === today()); }
+function ahRoute(k) { return (S.user.role === 'admin' ? 'a_ah' : S.user.role === 'siswa' ? 's_ah' : 'g_ah') + k; }
+function ahTanggal() { const t = today(); return validDate(S.params.tanggal) && S.params.tanggal <= t ? S.params.tanggal : t; }
+function ahTabs(aktif) {
+  return '<div class="tabs">' + [['Input', 'Input harian'], ['Laporan', 'Laporan'], ['Izin', 'Izin/Sakit']].map(t => '<button class="' + (aktif === t[0] ? 'on' : '') + '" data-act="ahGo" data-k="' + t[0] + '">' + t[1] + '</button>').join('') + '</div>';
+}
+function ahTglCtl(tgl) {
+  return '<div class="row wrap"><button class="btn sm ghost" data-act="ahGeser" data-d="-1" aria-label="Hari sebelumnya">&#8249;</button><input class="inp" style="width:auto;min-height:36px;padding:4px 14px" type="date" id="ahTgl" value="' + tgl + '" max="' + today() + '" aria-label="Pilih tanggal"><button class="btn sm ghost" data-act="ahGeser" data-d="1" aria-label="Hari berikutnya">&#8250;</button></div>';
+}
+ACT.ahGo = el => go(ahRoute(el.dataset.k), {});
+ACT.ahGeser = el => { const n = addDays(ahTanggal(), Number(el.dataset.d)); if (n > today()) return; go(S.route, Object.assign({}, S.params, { tanggal: n })); };
+ACT.ahTab = el => go(S.route, Object.assign({}, S.params, { tab: el.dataset.v }));
+ACT.ahBuka = el => go(ahRoute('Input'), { kelasId: el.dataset.k, tanggal: el.dataset.t });
+const ahPct = c => { const n = c.H + c.S + c.I + c.A; return n ? Math.round(c.H / n * 100) : 0; };
+const ahJam = ms => (ms ? wibParts(ms).hm : '');
+
+async function ahInput() {
+  const SW = S.user.role === 'siswa', t = today(), tgl = SW ? t : ahTanggal(), j = (await ensureJadwal(false)) || normJadwal(DEFAULT_JADWAL);
+  let kelas = (await api('listKelas')).sort((a, b) => String(a.namaKelas).localeCompare(String(b.namaKelas), undefined, { numeric: true }));
+  if (SW) { if (!S.user.sekretaris) return { html: pageHead('Absen Harian Kelas') + '<div class="card">' + emptyBox('Menu ini hanya untuk sekretaris kelas.', 'users') + '</div>' }; kelas = kelas.filter(k => k.kelasId === S.user.kelasId); }
+  if (!kelas.length) return { html: pageHead('Input Absen Harian') + '<div class="card">' + emptyBox('Belum ada kelas. Tambahkan di Data Master > Data Kelas.', 'book') + '</div>' };
+  const kid = kelas.some(k => k.kelasId === S.params.kelasId) ? S.params.kelasId : kelas[0].kelasId;
+  const [siswa, hh, izs] = await Promise.all([api('listSiswa', kid), api('listHarian', SW ? { tanggal: tgl, kelasId: kid } : { tanggal: tgl }), SW ? [] : api('izinApprovedKelas', kid)]);
+  const sudah = {}; hh.forEach(x => { sudah[x.kelasId] = x; });
+  const ada = sudah[kid], izMap = {}, draft = {};
+  siswa.forEach(u => { const iz = izs.find(i => i.userId === u.userId && i.mulai <= tgl && i.selesai >= tgl); if (iz) izMap[u.userId] = iz.jenis === 'Sakit' ? 'S' : 'I'; draft[u.userId] = (ada && ada.siswa[u.userId]) || izMap[u.userId] || 'H'; });
+  S.cache.ak = { draft, kid, tgl };
+  const rows = siswa.map((u, i) => '<div class="ak-row" data-n="' + esc(u.userId) + '"><div class="grow"><div class="ttl">' + (i + 1) + '. ' + esc(u.nama) + '</div><div class="sub">NIS ' + esc(u.username) + (izMap[u.userId] ? ' · <b>' + (izMap[u.userId] === 'S' ? 'Sakit' : 'Izin') + ' disetujui</b>' : '') + '</div></div><div class="ak-seg">' +
+    ['H', 'S', 'I', 'A'].map(k => '<button type="button" class="ak-' + k + (draft[u.userId] === k ? ' on' : '') + '" data-act="akSet" data-n="' + esc(u.userId) + '" data-v="' + k + '" aria-label="' + AK_KODE[k] + '">' + k + '</button>').join('') + '</div></div>').join('');
+  const html = pageHead(SW ? 'Absen Harian Kelas' : 'Input Absen Harian', fmtTgl(tgl), SW ? '' : ahTglCtl(tgl)) + (SW ? '' : ahTabs('Input')) +
+    '<div class="card stack"><label class="f" for="ahKelas">Kelas<select class="inp" id="ahKelas"' + (SW ? ' disabled' : '') + '>' + kelas.map(k => '<option value="' + esc(k.kelasId) + '"' + (k.kelasId === kid ? ' selected' : '') + '>' + esc(k.namaKelas) + (sudah[k.kelasId] ? ' · sudah diisi' : ' · belum diisi') + '</option>').join('') + '</select></label>' +
+    (ada ? '<div class="notice ok">' + ic('check') + '<div>Sudah diisi oleh <b>' + esc(ada.pengisiNama || '-') + '</b>' + (ahJam(ada.updatedAt) ? ' pukul ' + esc(ahJam(ada.updatedAt)) : '') + '. Anda dapat mengubahnya lalu menyimpan ulang.</div></div>' : '<div class="notice warn">' + ic('alert') + '<div>Absen harian kelas ini <b>belum diisi</b> untuk tanggal tersebut. ' + (SW ? 'Status awal Hadir. Ubah siswa yang tidak hadir, lalu simpan.' : 'Status awal Hadir; siswa dengan izin atau sakit yang sudah disetujui terisi otomatis.') + '</div></div>') +
+    (SW ? '<div class="notice">' + ic('info') + '<div>Sebagai sekretaris, Anda hanya dapat mengisi absen <b>hari ini</b> untuk kelas Anda sendiri. Koreksi hari lain dilakukan oleh guru BK atau admin.</div></div>' : '') +
+    (isSchool(tgl, j) ? '' : '<div class="notice warn">' + ic('info') + '<div>Tanggal ini bukan hari sekolah.</div></div>') +
+    (SW ? '' : absManual(j) ? '<div class="notice">' + ic('info') + '<div>Absen manual aktif: data ini menjadi status awal <b>Absensi Kelas</b> guru mapel dan sumber rekap harian.</div></div>' : '<div class="notice warn">' + ic('info') + '<div>Absen manual belum diaktifkan, sehingga data ini baru tersimpan sebagai laporan. Aktifkan di <b>Pengaturan &gt; Aktivasi Absen</b> bila ingin dipakai sebagai rekap harian.</div></div>') + '</div>' +
+    '<div class="card stack"><div class="row between wrap"><div class="ak-sum" id="akSum"></div><button class="btn sm ghost" data-act="akSemua">Semua hadir</button></div>' + (siswa.length ? '<div class="list">' + rows + '</div>' : emptyBox('Belum ada siswa aktif pada kelas ini.', 'users')) +
+    '<label class="f" for="ahCat">Catatan (opsional)<input class="inp" id="ahCat" maxlength="300" value="' + esc(ada ? ada.catatan : '') + '" placeholder="Contoh: dilaporkan sekretaris kelas melalui WhatsApp"></label>' +
+    '<button class="btn block" data-act="ahSimpan"' + (siswa.length ? '' : ' disabled') + '>' + ic('check') + ' Simpan absen harian</button></div>';
+  return { html, after: () => {
+    const sum = () => { const c = akHitung(S.cache.ak.draft); $('#akSum').innerHTML = akChips(c) + '<span class="ak-c">Total ' + siswa.length + '</span>'; }; sum(); S.cache.ak.sum = sum;
+    if (SW) return;
+    $('#ahTgl').onchange = e => { if (validDate(e.target.value) && e.target.value <= t) go(S.route, { kelasId: $('#ahKelas').value, tanggal: e.target.value }); };
+    $('#ahKelas').onchange = e => go(S.route, { kelasId: e.target.value, tanggal: tgl });
+  } };
+}
+ACT.ahSimpan = async () => {
+  const c = S.cache.ak; if (!c) return;
+  const r = await run(async () => { await api('saveHarian', { kelasId: c.kid, tanggal: c.tgl, siswa: c.draft, catatan: ($('#ahCat') || {}).value || '' }); return true; });
+  if (r) { toast('Absen harian tersimpan', 'ok'); reload(); }
+};
+VIEWS.a_ahInput = ahInput; VIEWS.g_ahInput = ahInput; VIEWS.s_ahInput = ahInput;
+
+async function ahLaporan() {
+  const t = today(), tab = S.params.tab === 'bulanan' ? 'bulanan' : 'harian', j = (await ensureJadwal(false)) || normJadwal(DEFAULT_JADWAL);
+  const kelas = (await api('listKelas')).sort((a, b) => String(a.namaKelas).localeCompare(String(b.namaKelas), undefined, { numeric: true }));
+  const tabsX = '<div class="tabs">' + [['harian', 'Per hari'], ['bulanan', 'Per bulan']].map(x => '<button class="' + (tab === x[0] ? 'on' : '') + '" data-act="ahTab" data-v="' + x[0] + '">' + x[1] + '</button>').join('') + '</div>';
+  if (tab === 'harian') {
+    const tgl = ahTanggal(), [hh, siswa] = await Promise.all([api('listHarian', { tanggal: tgl }), api('listSiswa', 'ALL')]);
+    const jml = {}; siswa.forEach(u => { jml[u.kelasId] = (jml[u.kelasId] || 0) + 1; });
+    const rows = kelas.map(k => { const r = hh.find(x => x.kelasId === k.kelasId), c = akHitung(r ? r.siswa : {}); return { kelasId: k.kelasId, nama: k.namaKelas, sudah: !!r, pengisi: r ? r.pengisiNama : '', jam: r ? ahJam(r.updatedAt) : '', c, total: jml[k.kelasId] || 0, catatan: r ? r.catatan : '' }; });
+    const belum = rows.filter(r => !r.sudah), tot = { H: 0, S: 0, I: 0, A: 0 }; rows.forEach(r => ['H', 'S', 'I', 'A'].forEach(k => { tot[k] += r.c[k]; }));
+    S.cache.ahLap = { judul: 'Laporan Absen Harian Kelas', sub: fmtTgl(tgl), rows, tgl };
+    const html = pageHead('Laporan Absensi', fmtTgl(tgl), ahTglCtl(tgl)) + ahTabs('Laporan') + tabsX +
+      (isSchool(tgl, j) ? '' : '<div class="notice warn">' + ic('info') + '<div>Tanggal ini bukan hari sekolah.</div></div>') +
+      (rows.length ? (belum.length ? '<div class="notice warn">' + ic('alert') + '<div><b>' + belum.length + ' dari ' + rows.length + ' kelas belum mengisi:</b> ' + belum.map(r => esc(r.nama)).join(', ') + '.</div></div>' : '<div class="notice ok">' + ic('check') + '<div>Semua kelas (' + rows.length + ') sudah mengisi absen harian.</div></div>') : '') +
+      '<div class="tiles"><div class="tile"><b class="tnum">' + (rows.length - belum.length) + '/' + rows.length + '</b><span>Kelas sudah isi</span></div><div class="tile t-Alpha"><b class="tnum">' + belum.length + '</b><span>Belum isi</span></div>' + ['Hadir', 'Sakit', 'Izin', 'Alpha'].map((n, i) => '<div class="tile t-' + n + '"><b class="tnum">' + tot['HSIA'[i]] + '</b><span>' + n + '</span></div>').join('') + '</div>' +
+      (rows.length ? '<div class="table-wrap"><table><thead><tr><th>Kelas</th><th>Status</th><th>Diisi oleh</th><th class="num">H</th><th class="num">S</th><th class="num">I</th><th class="num">A</th><th class="num">%</th><th></th></tr></thead><tbody>' +
+        rows.map(r => '<tr' + (r.sudah ? '' : ' style="background:var(--warn-soft)"') + '><td><b>' + esc(r.nama) + '</b><div class="xs muted">' + r.total + ' siswa</div></td><td>' + (r.sudah ? '<span class="pill" style="background:var(--ok-soft);color:var(--ok)"><i></i>Sudah isi</span>' : '<span class="pill" style="background:var(--bad-soft);color:var(--bad)"><i></i>Belum isi</span>') + '</td><td>' + (r.sudah ? esc(r.pengisi || '-') + (r.jam ? '<div class="xs muted">pukul ' + esc(r.jam) + '</div>' : '') : '-') + '</td>' +
+          ['H', 'S', 'I', 'A'].map(k => '<td class="num tnum">' + (r.sudah ? r.c[k] : '-') + '</td>').join('') + '<td class="num tnum">' + (r.sudah ? ahPct(r.c) + '%' : '-') + '</td><td><button class="btn sm ' + (r.sudah ? 'ghost' : '') + '" data-act="ahBuka" data-k="' + esc(r.kelasId) + '" data-t="' + tgl + '">' + (r.sudah ? 'Ubah' : 'Isi') + '</button></td></tr>').join('') + '</tbody></table></div>' : '<div class="card">' + emptyBox('Belum ada kelas.', 'book') + '</div>') +
+      '<div class="row wrap"><button class="btn sm ghost" data-act="ahCetak">' + ic('file', 'sm') + ' Cetak PDF</button><button class="btn sm ghost" data-act="ahCsv">' + ic('download', 'sm') + ' Unduh CSV</button></div>';
+    return { html, after: () => { $('#ahTgl').onchange = e => { if (validDate(e.target.value) && e.target.value <= t) go(S.route, { tab: 'harian', tanggal: e.target.value }); }; } };
+  }
+  /* ---------- per bulan ---------- */
+  const bulan = S.params.bulan || t.slice(0, 7), [a, b] = monthRange(bulan, t), ds = a <= t ? datesBetween(a, b).filter(d => isSchool(d, j)) : [];
+  const kid = kelas.some(k => k.kelasId === S.params.kelasId) ? S.params.kelasId : 'ALL';
+  const [hh, siswa] = await Promise.all([api('listHarian', { bulan }), api('listSiswa', kid)]);
+  const pilih = '<label class="f sr" for="ahBK">Kelas</label><select class="inp" id="ahBK"><option value="ALL">Semua kelas (ringkasan)</option>' + kelas.map(k => '<option value="' + esc(k.kelasId) + '"' + (k.kelasId === kid ? ' selected' : '') + '>' + esc(k.namaKelas) + '</option>').join('') + '</select>';
+  let isi, cache;
+  if (kid === 'ALL') {
+    const rows = kelas.map(k => { const rs = hh.filter(x => x.kelasId === k.kelasId), isi = new Set(rs.map(x => x.tanggal)), c = { H: 0, S: 0, I: 0, A: 0 }; rs.forEach(x => { const q = akHitung(x.siswa); ['H', 'S', 'I', 'A'].forEach(m => { c[m] += q[m]; }); }); const kosong = ds.filter(d => !isi.has(d)); return { nama: k.namaKelas, kelasId: k.kelasId, terisi: ds.filter(d => isi.has(d)).length, kosong, c }; });
+    cache = { judul: 'Laporan Absen Harian Kelas per Bulan', sub: fmtBulan(bulan), head: ['Kelas', 'Hari sekolah', 'Terisi', 'Belum diisi', 'H', 'S', 'I', 'A', '% hadir'], data: rows.map(r => [r.nama, ds.length, r.terisi, r.kosong.length, r.c.H, r.c.S, r.c.I, r.c.A, ahPct(r.c) + '%']) };
+    const lengkap = rows.filter(r => !r.kosong.length).length;
+    isi = (ds.length ? (rows.some(r => r.kosong.length) ? '<div class="notice warn">' + ic('alert') + '<div><b>' + rows.filter(r => r.kosong.length).length + ' kelas</b> masih memiliki hari yang belum diisi bulan ini. Pilih kelas untuk melihat tanggalnya.</div></div>' : '<div class="notice ok">' + ic('check') + '<div>Semua kelas lengkap mengisi absen harian bulan ini (' + ds.length + ' hari sekolah).</div></div>') : '<div class="notice">' + ic('info') + '<div>Belum ada hari sekolah yang berlalu pada bulan ini.</div></div>') +
+      '<div class="table-wrap"><table><thead><tr><th>Kelas</th><th class="num">Hari sekolah</th><th class="num">Terisi</th><th class="num">Belum</th><th class="num">H</th><th class="num">S</th><th class="num">I</th><th class="num">A</th><th class="num">%</th></tr></thead><tbody>' +
+      rows.map(r => '<tr' + (r.kosong.length ? ' style="background:var(--warn-soft)"' : '') + '><td><button class="btn sm ghost" data-act="ahKelasBln" data-k="' + esc(r.kelasId) + '">' + esc(r.nama) + '</button></td><td class="num tnum">' + ds.length + '</td><td class="num tnum">' + r.terisi + '</td><td class="num tnum"><b>' + r.kosong.length + '</b></td>' + ['H', 'S', 'I', 'A'].map(m => '<td class="num tnum">' + r.c[m] + '</td>').join('') + '<td class="num tnum">' + ahPct(r.c) + '%</td></tr>').join('') + '</tbody></table></div><div class="small muted">Kelas lengkap: ' + lengkap + ' dari ' + rows.length + '. H = Hadir, S = Sakit, I = Izin, A = Alpha. Persentase = H dibagi seluruh catatan.</div>';
+  } else {
+    const rs = hh.filter(x => x.kelasId === kid), isiT = new Set(rs.map(x => x.tanggal)), kosong = ds.filter(d => !isiT.has(d)), nk = (kelas.find(k => k.kelasId === kid) || {}).namaKelas || '';
+    const per = siswa.map(u => { const c = { H: 0, S: 0, I: 0, A: 0 }; rs.forEach(x => { const v = x.siswa[u.userId]; if (c[v] != null) c[v]++; }); return { nis: u.username, nama: u.nama, c }; });
+    cache = { judul: 'Laporan Absen Harian ' + nk, sub: fmtBulan(bulan), head: ['NIS', 'Nama', 'H', 'S', 'I', 'A', '% hadir'], data: per.map(r => [r.nis, r.nama, r.c.H, r.c.S, r.c.I, r.c.A, ahPct(r.c) + '%']) };
+    isi = (kosong.length ? '<div class="notice warn">' + ic('alert') + '<div><b>' + kosong.length + ' hari belum diisi:</b> ' + kosong.map(d => esc(fmtPendek(d))).join(', ') + '.</div></div>' : (ds.length ? '<div class="notice ok">' + ic('check') + '<div>Absen harian ' + esc(nk) + ' lengkap untuk ' + ds.length + ' hari sekolah.</div></div>' : '<div class="notice">' + ic('info') + '<div>Belum ada hari sekolah yang berlalu pada bulan ini.</div></div>')) +
+      '<div class="table-wrap"><table><thead><tr><th>Nama</th><th class="num">H</th><th class="num">S</th><th class="num">I</th><th class="num">A</th><th class="num">%</th></tr></thead><tbody>' +
+      (per.length ? per.map(r => '<tr><td><div class="bold">' + esc(r.nama) + '</div><div class="xs muted">' + esc(r.nis) + '</div></td>' + ['H', 'S', 'I', 'A'].map(m => '<td class="num tnum">' + r.c[m] + '</td>').join('') + '<td class="num tnum">' + ahPct(r.c) + '%</td></tr>').join('') : '<tr><td colspan="6">' + emptyBox('Belum ada siswa.', 'users') + '</td></tr>') + '</tbody></table></div>';
+  }
+  S.cache.ahBln = cache;
+  const html = pageHead('Laporan Absensi', fmtBulan(bulan) + ' · ' + ds.length + ' hari sekolah') + ahTabs('Laporan') + tabsX + pilih + monthNav(bulan) + isi +
+    '<div class="row wrap"><button class="btn sm ghost" data-act="ahCetakBln">' + ic('file', 'sm') + ' Cetak PDF</button><button class="btn sm ghost" data-act="ahCsvBln">' + ic('download', 'sm') + ' Unduh CSV</button></div>';
+  return { html, after: () => { $('#ahBK').onchange = e => go(S.route, Object.assign({}, S.params, { tab: 'bulanan', kelasId: e.target.value })); } };
+}
+ACT.ahKelasBln = el => go(S.route, Object.assign({}, S.params, { tab: 'bulanan', kelasId: el.dataset.k }));
+const ahTabel = (head, data) => '<table><thead><tr>' + head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + data.map(r => '<tr>' + r.map(v => '<td>' + esc(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
+ACT.ahCetak = () => { const c = S.cache.ahLap; if (!c) return; cetakPdf(c.judul, ahTabel(['Kelas', 'Status', 'Diisi oleh', 'H', 'S', 'I', 'A', '% hadir'], c.rows.map(r => [r.nama, r.sudah ? 'Sudah isi' : 'BELUM ISI', r.pengisi || '-', r.sudah ? r.c.H : '-', r.sudah ? r.c.S : '-', r.sudah ? r.c.I : '-', r.sudah ? r.c.A : '-', r.sudah ? ahPct(r.c) + '%' : '-'])), c.sub); };
+ACT.ahCsv = () => { const c = S.cache.ahLap; if (!c) return; downloadCSV('absen-harian-kelas-' + c.tgl + '.csv', [['Kelas', 'Status', 'Diisi oleh', 'Hadir', 'Sakit', 'Izin', 'Alpha', 'Persen hadir']].concat(c.rows.map(r => [r.nama, r.sudah ? 'Sudah isi' : 'Belum isi', r.pengisi || '', r.c.H, r.c.S, r.c.I, r.c.A, r.sudah ? ahPct(r.c) : ''])));};
+ACT.ahCetakBln = () => { const c = S.cache.ahBln; if (c) cetakPdf(c.judul, ahTabel(c.head, c.data), c.sub); };
+ACT.ahCsvBln = () => { const c = S.cache.ahBln; if (c) downloadCSV('absen-harian-bulanan.csv', [c.head].concat(c.data)); };
+VIEWS.a_ahLaporan = ahLaporan; VIEWS.g_ahLaporan = ahLaporan;
+
+ACT.ahIzinBaru = async () => {
+  const kelas = (await api('listKelas')).sort((a, b) => String(a.namaKelas).localeCompare(String(b.namaKelas), undefined, { numeric: true })), t = today();
+  if (!kelas.length) { toast('Belum ada kelas', 'warn'); return; }
+  const m = modal('<h3 style="font-size:17px;font-weight:700">Catat izin / sakit</h3><p class="muted small" style="margin:6px 0 10px">Untuk siswa yang dilaporkan sekretaris atau orang tua. Langsung berstatus disetujui dan masuk rekap.</p><div class="stack s8">' +
+    '<label class="f" for="izK">Kelas<select class="inp" id="izK">' + kelas.map(k => '<option value="' + esc(k.kelasId) + '">' + esc(k.namaKelas) + '</option>').join('') + '</select></label>' +
+    '<label class="f" for="izS">Siswa<select class="inp" id="izS"></select></label>' +
+    '<div class="grid2"><label class="f" for="izJ">Jenis<select class="inp" id="izJ"><option>Izin</option><option>Sakit</option></select></label><span></span></div>' +
+    '<div class="grid2"><label class="f" for="izM">Mulai<input class="inp" type="date" id="izM" value="' + t + '"></label><label class="f" for="izE">Sampai<input class="inp" type="date" id="izE" value="' + t + '"></label></div>' +
+    '<label class="f" for="izA">Keterangan<input class="inp" id="izA" maxlength="300" placeholder="Contoh: demam, surat dokter menyusul"></label></div>' +
+    '<div class="err hidden" id="izErr" style="margin-top:10px"></div><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-close>Batal</button><button class="btn" id="izSave">Simpan</button></div>');
+  const isiSiswa = async () => { const us = await api('listSiswa', m.$('#izK').value); m.$('#izS').innerHTML = us.length ? us.map(u => '<option value="' + esc(u.userId) + '">' + esc(u.nama) + '</option>').join('') : '<option value="">Belum ada siswa</option>'; };
+  await isiSiswa(); m.$('#izK').onchange = isiSiswa;
+  m.$('#izSave').onclick = async () => {
+    const v = { userId: m.$('#izS').value, jenis: m.$('#izJ').value, mulai: m.$('#izM').value, selesai: m.$('#izE').value, alasan: m.$('#izA').value.trim() }, er = m.$('#izErr');
+    const salah = !v.userId ? 'Pilih siswa.' : !validDate(v.mulai) || !validDate(v.selesai) || v.selesai < v.mulai ? 'Tanggal tidak valid.' : v.alasan.length < 3 ? 'Keterangan minimal 3 karakter.' : '';
+    if (salah) { er.textContent = salah; er.classList.remove('hidden'); return; }
+    const r = await run(async () => { await api('catatIzinManual', v); return true; });
+    if (r) { m.close(); toast('Izin/sakit dicatat', 'ok'); reload(); }
+  };
+};
 
 VIEWS.w_rekap = async () => {
   const kt = await kelasTabs(S.params.kelasId);
@@ -2790,7 +2960,7 @@ VIEWS.a_siswa = async () => {
     const q = $('#fQ').value.trim().toLowerCase(), kid = $('#fKelas').value;
     const list = users.filter(x => x.role === 'siswa' && (!kid || x.kelasId === kid) && (!q || x.nama.toLowerCase().indexOf(q) > -1 || x.username.toLowerCase().indexOf(q) > -1)).sort(byNama).slice(0, 300);
     const km = {}; kelas.forEach(k => { km[k.kelasId] = k.namaKelas; });
-    $('#uList').innerHTML = list.length ? '<div class="muted xs" style="margin-bottom:6px">' + list.length + ' siswa ditampilkan</div><div class="list">' + list.map(u => '<div class="item"><div class="dot-av">' + esc(initials(u.nama)) + '</div><div class="grow"><div class="ttl">' + esc(u.nama) + '</div><div class="sub">NIS ' + esc(u.username) + (km[u.kelasId] ? ' · ' + esc(km[u.kelasId]) : '') + (u.status !== 'Aktif' ? ' · Nonaktif' : '') + '</div></div><div class="row" style="gap:6px"><button class="btn sm ghost" data-act="userForm" data-id="' + esc(u.userId) + '" aria-label="Edit">' + ic('edit', 'sm') + '</button><button class="btn sm ghost" data-act="resetPw" data-id="' + esc(u.userId) + '" data-n="' + esc(u.nama) + '" aria-label="Reset password">' + ic('key', 'sm') + '</button><button class="btn sm danger" data-act="hapusUser" data-id="' + esc(u.userId) + '" data-n="' + esc(u.nama) + '" aria-label="Hapus">' + ic('trash', 'sm') + '</button></div></div>').join('') + '</div>' : emptyBox('Tidak ada siswa yang cocok.', 'users');
+    $('#uList').innerHTML = list.length ? '<div class="muted xs" style="margin-bottom:6px">' + list.length + ' siswa ditampilkan</div><div class="list">' + list.map(u => '<div class="item"><div class="dot-av">' + esc(initials(u.nama)) + '</div><div class="grow"><div class="ttl">' + esc(u.nama) + '</div><div class="sub">NIS ' + esc(u.username) + (km[u.kelasId] ? ' · ' + esc(km[u.kelasId]) : '') + (u.sekretaris ? ' · Sekretaris kelas' : '') + (u.status !== 'Aktif' ? ' · Nonaktif' : '') + '</div></div><div class="row" style="gap:6px"><button class="btn sm ghost" data-act="userForm" data-id="' + esc(u.userId) + '" aria-label="Edit">' + ic('edit', 'sm') + '</button><button class="btn sm ghost" data-act="resetPw" data-id="' + esc(u.userId) + '" data-n="' + esc(u.nama) + '" aria-label="Reset password">' + ic('key', 'sm') + '</button><button class="btn sm danger" data-act="hapusUser" data-id="' + esc(u.userId) + '" data-n="' + esc(u.nama) + '" aria-label="Hapus">' + ic('trash', 'sm') + '</button></div></div>').join('') + '</div>' : emptyBox('Tidak ada siswa yang cocok.', 'users');
   };
   return { html, after: () => { paintList(); $('#fKelas').onchange = e => { S.params.f = Object.assign({}, f, { kelasId: e.target.value }); paintList(); }; let t; $('#fQ').oninput = () => { clearTimeout(t); t = setTimeout(paintList, 250); }; } };
 };
@@ -4591,10 +4761,11 @@ async function absenKelasPage(admin) {
     const kmKey = mine.some(p => p.kelasId + '|' + p.mapelId === S.params.km) ? S.params.km : mine[0].kelasId + '|' + mine[0].mapelId;
     const [kid, mid] = kmKey.split('|'), jam = /^[0-9]{1,2}(-[0-9]{1,2})?$/.test(S.params.jam || '') ? S.params.jam : '1';
     const j = await ensureJadwal(false);
-    const [siswa, sesiHari, recs, izs] = await Promise.all([api('listSiswa', kid), api('listSesi', { tanggal: tgl, kelasId: kid }), j && !absManual(j) ? api('absKelasDay', kid, tgl) : [], j ? api('izinApprovedKelas', kid) : []]);
+    const [siswa, sesiHari, recs, izs, hhAll] = await Promise.all([api('listSiswa', kid), api('listSesi', { tanggal: tgl, kelasId: kid }), j && !absManual(j) ? api('absKelasDay', kid, tgl) : [], j ? api('izinApprovedKelas', kid) : [], j && absManual(j) ? api('listHarian', { tanggal: tgl }).catch(() => []) : []]);
+    const hrec = hhAll.find(x => x.kelasId === kid), hm = hrec ? hrec.siswa : null;
     const ctx = j && !absManual(j) ? makeCtx(j, recs, izs) : null, ada = sesiHari.find(x => x.mapelId === mid && x.jam === jam);
     const draft = {}, gerbang = {};
-    siswa.forEach(s => { const st = ctx ? dayOf(ctx, s, tgl).status : ''; gerbang[s.userId] = st; draft[s.userId] = (ada && ada.siswa[s.userId]) || akGerbang(st); });
+    siswa.forEach(s => { const st = ctx ? dayOf(ctx, s, tgl).status : ''; gerbang[s.userId] = st; draft[s.userId] = (ada && ada.siswa[s.userId]) || (hm && hm[s.userId]) || akGerbang(st); });
     S.cache.ak = { draft, kid, mid, tgl, jam, ada: ada ? ada.id : '' };
     const rows = siswa.map((s, i) => '<div class="ak-row" data-n="' + esc(s.userId) + '"><div class="grow"><div class="ttl">' + (i + 1) + '. ' + esc(s.nama) + '</div><div class="sub">NIS ' + esc(s.username) + (gerbang[s.userId] && gerbang[s.userId] !== 'Libur' ? ' · Gerbang: ' + esc(gerbang[s.userId]) : '') + '</div></div><div class="ak-seg">' + ['H', 'S', 'I', 'A'].map(k => '<button type="button" class="ak-' + k + (draft[s.userId] === k ? ' on' : '') + '" data-act="akSet" data-n="' + esc(s.userId) + '" data-v="' + k + '" aria-label="' + AK_KODE[k] + '">' + k + '</button>').join('') + '</div></div>').join('');
     const html = head +
@@ -4602,7 +4773,7 @@ async function absenKelasPage(admin) {
       '<label class="f" for="akKm">Kelas &amp; mata pelajaran<select class="inp" id="akKm">' + mine.map(p => '<option value="' + esc(p.kelasId + '|' + p.mapelId) + '"' + (p.kelasId + '|' + p.mapelId === kmKey ? ' selected' : '') + '>' + esc(km[p.kelasId] || '-') + ' · ' + esc(mm[p.mapelId] || '-') + '</option>').join('') + '</select></label>' +
       '<label class="f" for="akMateri">Materi / topik (opsional)<input class="inp" id="akMateri" maxlength="300" value="' + esc(ada ? ada.materi : '') + '" placeholder="Contoh: Persamaan linear satu variabel"></label>' +
       (ctx && !isSchool(tgl, j) ? '<div class="notice warn">' + ic('info') + '<div>Tanggal ini bukan hari sekolah.</div></div>' : '') +
-      '<div class="notice">' + ic('info') + '<div>' + (absManual(j) ? 'Absen manual kelas aktif: status awal Hadir untuk semua siswa. Ubah sesuai kondisi lalu simpan. Rekap harian admin dan wali kelas dihitung dari absensi ini.' : 'Status awal diambil otomatis dari <b>absen gerbang</b> siswa (Hadir/Terlambat = H, Izin = I, Sakit = S, belum absen masuk setelah batas = A). Ubah bila perlu lalu simpan.') + (ada ? ' <b>Pertemuan ini sudah pernah disimpan.</b>' : '') + '</div></div></div>' +
+      '<div class="notice">' + ic('info') + '<div>' + (absManual(j) ? (hm ? 'Absen manual kelas aktif: status awal diambil dari <b>Absen Harian Kelas</b> (laporan sekretaris) tanggal ini. Ubah bila siswa terlambat atau bolos pada jam tertentu, lalu simpan.' : 'Absen manual kelas aktif: Absen Harian Kelas tanggal ini belum diisi, jadi status awal Hadir untuk semua siswa. Ubah sesuai kondisi lalu simpan. Rekap harian admin dan wali kelas dihitung dari absensi ini.') : 'Status awal diambil otomatis dari <b>absen gerbang</b> siswa (Hadir/Terlambat = H, Izin = I, Sakit = S, belum absen masuk setelah batas = A). Ubah bila perlu lalu simpan.') + (ada ? ' <b>Pertemuan ini sudah pernah disimpan.</b>' : '') + '</div></div></div>' +
       '<div class="card stack"><div class="row between wrap"><div class="ak-sum" id="akSum"></div><button class="btn sm ghost" data-act="akSemua">Semua hadir</button></div>' + (siswa.length ? '<div class="list">' + rows + '</div>' : emptyBox('Belum ada siswa aktif pada kelas ini.', 'users')) +
       '<div class="row wrap"><button class="btn grow" data-act="akSimpan"' + (siswa.length ? '' : ' disabled') + '>' + ic('check') + ' Simpan absensi</button>' + (ada ? '<button class="btn danger" data-act="akHapus" data-id="' + esc(ada.id) + '">' + ic('trash') + ' Hapus</button>' : '') + '</div></div>';
     return {
@@ -4943,13 +5114,14 @@ ACT.userForm = el => {
     '<label class="f" for="uNama">Nama lengkap<input class="inp" id="uNama" value="' + esc(u ? u.nama : '') + '"></label>' +
     '<label class="f" id="uKelasW" for="uKelas">Kelas<select class="inp" id="uKelas"><option value="">- pilih kelas -</option>' + ks.map(k => '<option value="' + esc(k.kelasId) + '"' + (u && u.kelasId === k.kelasId ? ' selected' : '') + '>' + esc(k.namaKelas) + '</option>').join('') + '</select></label>' +
     '<label class="switch" id="uOsisW" for="uOsis"><input type="checkbox" id="uOsis"' + (u && u.osis ? ' checked' : '') + '>Pengurus OSIS (boleh melaporkan pelanggaran)</label>' +
+    '<label class="switch" id="uSekW" for="uSek"><input type="checkbox" id="uSek"' + (u && u.sekretaris ? ' checked' : '') + '>Sekretaris kelas (boleh mengisi Absen Harian kelasnya sendiri)</label>' +
     '<label class="f" for="uHP">Nomor HP<input class="inp" id="uHP" inputmode="tel" value="' + esc(u ? u.noHP : '') + '"></label>' +
     '<label class="f" for="uStatus">Status<select class="inp" id="uStatus"><option' + (!u || u.status === 'Aktif' ? ' selected' : '') + '>Aktif</option><option' + (u && u.status !== 'Aktif' ? ' selected' : '') + '>Nonaktif</option></select></label>' +
     (u ? '' : '<label class="f" for="uPw">Password (kosongkan untuk memakai password awal)<input class="inp" id="uPw" autocomplete="off"></label>') +
     '</div><div id="uErr" class="err" hidden></div><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Batal</button><button class="btn" id="uOk">Simpan</button></div>');
   const sync = () => { m.$('#uKelasW').hidden = m.$('#uRole').value !== 'siswa'; }; m.$('#uRole').onchange = sync; sync();
   m.$('#uOk').onclick = async () => {
-    const d = { userId: id || '', role: m.$('#uRole').value, username: u ? u.username : m.$('#uUser').value.trim(), nama: m.$('#uNama').value.trim(), kelasId: m.$('#uKelas').value, osis: m.$('#uOsis').checked, noHP: m.$('#uHP').value.trim(), status: m.$('#uStatus').value, password: m.$('#uPw') ? m.$('#uPw').value : '' };
+    const d = { userId: id || '', role: m.$('#uRole').value, username: u ? u.username : m.$('#uUser').value.trim(), nama: m.$('#uNama').value.trim(), kelasId: m.$('#uKelas').value, osis: m.$('#uOsis').checked, sekretaris: m.$('#uSek').checked, noHP: m.$('#uHP').value.trim(), status: m.$('#uStatus').value, password: m.$('#uPw') ? m.$('#uPw').value : '' };
     const err = m.$('#uErr'); err.hidden = true;
     loading(true);
     try {
