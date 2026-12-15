@@ -544,6 +544,64 @@ html,body{background:#fff!important}
 #absenRoot[data-theme="light"] .tabs button.on{background:#111;border-color:#111;color:#fff}
 @media (prefers-color-scheme:light){#absenRoot:not([data-theme]) .tabs button.on{background:#111;border-color:#111;color:#fff}
 }
+/* ===== Tahap 3 tema 'intelly': sidebar sage terang + aksen hijau tua (mode terang) ===== */
+#absenRoot[data-theme="light"]{--p1:#2F6B4F; --p2:#3C7F5F; --grad:#2F6B4F; --rail:#E5EDDC; --ink:#1E2B24}
+#absenRoot[data-theme="light"] .btn:hover{filter:none;background:#25593F}
+#absenRoot[data-theme="light"] .tabs button.on{background:#2F6B4F;border-color:#2F6B4F;color:#fff}
+#absenRoot[data-theme="light"] .bar > i{background:#2F6B4F}
+#absenRoot[data-theme="light"] .hero .avatar{box-shadow:0 0 0 3px #fff}
+#absenRoot[data-theme="light"] .bnav{background:#E5EDDC;border-top:1px solid rgba(47,107,79,.14)}
+#absenRoot[data-theme="light"] .bnav button{color:#58705F}
+#absenRoot[data-theme="light"] .bnav button.on{background:#2F6B4F;color:#fff}
+@media(min-width:900px){
+  #absenRoot[data-theme="light"] .side{background:#E5EDDC;box-shadow:inset 0 0 0 1px rgba(47,107,79,.12),0 10px 30px rgba(47,107,79,.08)}
+  #absenRoot[data-theme="light"] .side .brand b{color:#1E3A2B}
+  #absenRoot[data-theme="light"] .side .brand span{color:#5E7565}
+  #absenRoot[data-theme="light"] .side button.nv{color:#44594B}
+  #absenRoot[data-theme="light"] .side button.nv:hover{background:rgba(47,107,79,.10);color:#1E3A2B}
+  #absenRoot[data-theme="light"] .side button.nv.on{background:#2F6B4F;color:#fff;box-shadow:0 8px 18px rgba(47,107,79,.30);font-weight:700}
+  #absenRoot[data-theme="light"] .side button.nv.on::before{content:none}
+  #absenRoot[data-theme="light"] .side .nv.on em.soon{background:rgba(255,255,255,.25);color:#fff}
+  #absenRoot[data-theme="light"] .side .nv-h{color:#6B8473}
+  #absenRoot[data-theme="light"] .side .nv-h:hover{background:rgba(47,107,79,.07)}
+}
+
+@media (prefers-color-scheme:light){
+#absenRoot:not([data-theme]){--p1:#2F6B4F; --p2:#3C7F5F; --grad:#2F6B4F; --rail:#E5EDDC; --ink:#1E2B24}
+#absenRoot:not([data-theme]) .btn:hover{filter:none;background:#25593F}
+#absenRoot:not([data-theme]) .tabs button.on{background:#2F6B4F;border-color:#2F6B4F;color:#fff}
+#absenRoot:not([data-theme]) .bar > i{background:#2F6B4F}
+#absenRoot:not([data-theme]) .hero .avatar{box-shadow:0 0 0 3px #fff}
+#absenRoot:not([data-theme]) .bnav{background:#E5EDDC;border-top:1px solid rgba(47,107,79,.14)}
+#absenRoot:not([data-theme]) .bnav button{color:#58705F}
+#absenRoot:not([data-theme]) .bnav button.on{background:#2F6B4F;color:#fff}
+@media(min-width:900px){
+  #absenRoot:not([data-theme]) .side{background:#E5EDDC;box-shadow:inset 0 0 0 1px rgba(47,107,79,.12),0 10px 30px rgba(47,107,79,.08)}
+  #absenRoot:not([data-theme]) .side .brand b{color:#1E3A2B}
+  #absenRoot:not([data-theme]) .side .brand span{color:#5E7565}
+  #absenRoot:not([data-theme]) .side button.nv{color:#44594B}
+  #absenRoot:not([data-theme]) .side button.nv:hover{background:rgba(47,107,79,.10);color:#1E3A2B}
+  #absenRoot:not([data-theme]) .side button.nv.on{background:#2F6B4F;color:#fff;box-shadow:0 8px 18px rgba(47,107,79,.30);font-weight:700}
+  #absenRoot:not([data-theme]) .side button.nv.on::before{content:none}
+  #absenRoot:not([data-theme]) .side .nv.on em.soon{background:rgba(255,255,255,.25);color:#fff}
+  #absenRoot:not([data-theme]) .side .nv-h{color:#6B8473}
+  #absenRoot:not([data-theme]) .side .nv-h:hover{background:rgba(47,107,79,.07)}
+}
+}
+/* ===== Tahap 4: halaman login mengikuti sidebar sage ===== */
+#absenRoot[data-theme="light"] #login{background:linear-gradient(165deg,#E5EDDC 0%,#EEF2E4 55%,#F5F0E8 100%)}
+#absenRoot[data-theme="light"] #login::before{background:radial-gradient(circle,rgba(47,107,79,.16),rgba(47,107,79,0) 70%)}
+#absenRoot[data-theme="light"] .login-card{--p1:#2F6B4F;--p2:#3C7F5F;--grad:#2F6B4F;--surface-2:#E5EDDC;--line:#CFDCC6;--ink:#1E2B24;--muted:#5E7565;--blue-soft:#DCEBD3;--blue-ink:#2F5A36;box-shadow:0 18px 44px rgba(47,107,79,.13)}
+#absenRoot[data-theme="light"] .login-card h2,#absenRoot[data-theme="light"] .login-card label.f{color:#1E3A2B}
+#absenRoot[data-theme="light"] .login-card .btn:hover{background:#25593F}
+
+@media (prefers-color-scheme:light){
+#absenRoot:not([data-theme]) #login{background:linear-gradient(165deg,#E5EDDC 0%,#EEF2E4 55%,#F5F0E8 100%)}
+#absenRoot:not([data-theme]) #login::before{background:radial-gradient(circle,rgba(47,107,79,.16),rgba(47,107,79,0) 70%)}
+#absenRoot:not([data-theme]) .login-card{--p1:#2F6B4F;--p2:#3C7F5F;--grad:#2F6B4F;--surface-2:#E5EDDC;--line:#CFDCC6;--ink:#1E2B24;--muted:#5E7565;--blue-soft:#DCEBD3;--blue-ink:#2F5A36;box-shadow:0 18px 44px rgba(47,107,79,.13)}
+#absenRoot:not([data-theme]) .login-card h2,#absenRoot:not([data-theme]) .login-card label.f{color:#1E3A2B}
+#absenRoot:not([data-theme]) .login-card .btn:hover{background:#25593F}
+}
 </style>
 </head>
 <body style="margin:0">
@@ -1554,6 +1612,8 @@ const MockDB = (() => {
     async seedJenis() { needPel(); let n = 0; seedJenisList().forEach(j => { if (!jenis.some(x => x.id === j.id)) { jenis.push(j); n++; } }); return { ditambah: n }; },
     async getDisiplin() { return JSON.parse(JSON.stringify(disiplin)); },
     async saveDisiplin(d) { needPel(); disiplin = normDisiplin(d); return JSON.parse(JSON.stringify(disiplin)); },
+    async direktoriSiswa() { needSess(); return users.filter(u => u.role === 'siswa' && u.status === 'Aktif').map(u => ({ userId: u.userId, nama: u.nama, kelasId: u.kelasId })); },
+    async syncDirektori() { need('admin'); return { n: users.filter(u => u.role === 'siswa' && u.status === 'Aktif').length }; },
     async cariSiswa(nis) {
       needSess(); const u = users.find(x => x.role === 'siswa' && x.status === 'Aktif' && x.userId === String(nis || '').trim().toLowerCase());
       if (!u) throw new Error('NIS tidak ditemukan.'); return pubUser(u);
@@ -1599,7 +1659,7 @@ async function buildFireDB() {
   const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
   const [A, Au, F] = await Promise.all([import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js')]);
   const app = A.initializeApp(firebaseConfig), auth = Au.getAuth(app), db = F.initializeFirestore(app, { ignoreUndefinedProperties: true });
-  const { doc, getDoc, getDocs, getDocFromServer, setDoc, updateDoc, deleteDoc, collection, query, where, writeBatch, serverTimestamp, arrayUnion, arrayRemove, addDoc } = F;
+  const { doc, getDoc, getDocs, getDocFromServer, setDoc, updateDoc, deleteDoc, collection, query, where, writeBatch, serverTimestamp, arrayUnion, arrayRemove, addDoc, deleteField } = F;
   const D = (p, i) => doc(db, p, i), C = p => collection(db, p);
   const ms = t => (t && t.toMillis ? t.toMillis() : 0);
   const rows = async q => (await getDocs(q)).docs.map(d => Object.assign({ id: d.id }, d.data()));
@@ -1747,6 +1807,7 @@ async function buildFireDB() {
         if (role === 'siswa') { patch.kelasId = d.kelasId; patch.kelasIds = []; }
         else { patch.kelasId = ''; patch.kelasIds = oldG ? (old.kelasIds || []) : []; }
         const b = writeBatch(db); b.update(ref, patch);
+        b.set(D('settings', 'direktoriSiswa'), { items: { [un]: role === 'siswa' && status === 'Aktif' ? [nama, d.kelasId] : deleteField() } }, { merge: true });
         if (oldG && role !== 'guru') (old.kelasIds || []).forEach(k => b.update(D('kelas', k), { waliKelasId: '' }));
         await b.commit(); invUsers(); log('EDIT_PENGGUNA', un); return {};
       }
@@ -1755,6 +1816,7 @@ async function buildFireDB() {
       const b = writeBatch(db);
       b.set(ref, { nama, role, kelasId: role === 'siswa' ? d.kelasId : '', kelasIds: [], nip: role === 'guru' ? nip : '', bk: role === 'guru' && !!d.bk, osis: role === 'siswa' && !!d.osis, sekretaris: role === 'siswa' && !!d.sekretaris, noHP: hp, status, createdAt: serverTimestamp() });
       b.set(D('salts', un), { salt }); b.set(D('creds', un), { hash });
+      if (role === 'siswa' && status === 'Aktif') b.set(D('settings', 'direktoriSiswa'), { items: { [un]: [nama, d.kelasId] } }, { merge: true });
       await b.commit(); invUsers(); log('TAMBAH_PENGGUNA', un);
       return { passwordBaru: pw };
     },
@@ -1762,6 +1824,7 @@ async function buildFireDB() {
       const s = await getDoc(D('users', id)); if (!s.exists()) throw new Error('Pengguna tidak ditemukan.');
       const old = s.data(), b = writeBatch(db);
       b.delete(D('users', id)); b.delete(D('salts', id)); b.delete(D('creds', id)); b.delete(D('avatars', id));
+      if (old.role === 'siswa') b.set(D('settings', 'direktoriSiswa'), { items: { [id]: deleteField() } }, { merge: true });
       if (old.role === 'walikelas' || old.role === 'guru') {
         (old.kelasIds || []).forEach(k => b.update(D('kelas', k), { waliKelasId: '' }));
         (await rows(query(C('pengampu'), where('guruId', '==', id)))).forEach(p => b.delete(D('pengampu', p.id)));
@@ -1795,6 +1858,7 @@ async function buildFireDB() {
         const prep = await Promise.all(chunk.map(async v => { const salt = randHex(12); return { v, salt, hash: await pbkdf2(pw, salt) }; }));
         const b = writeBatch(db);
         prep.forEach(p => { b.set(D('users', p.v.nis), { nama: p.v.nama, role: 'siswa', kelasId: p.v.kid, kelasIds: [], noHP: p.v.hp, status: 'Aktif', createdAt: serverTimestamp() }); b.set(D('salts', p.v.nis), { salt: p.salt }); b.set(D('creds', p.v.nis), { hash: p.hash }); });
+        const dir = {}; prep.forEach(p => { dir[p.v.nis] = [p.v.nama, p.v.kid]; }); b.set(D('settings', 'direktoriSiswa'), { items: dir }, { merge: true });
         await b.commit(); ok += chunk.length;
       }
       invUsers(); log('IMPOR_SISWA', ok + ' berhasil, ' + skip + ' dilewati');
@@ -2100,6 +2164,14 @@ async function buildFireDB() {
     },
     async getDisiplin() { try { const s = await getDoc(D('settings', 'disiplin')); return s.exists() && s.data().tahap ? { tahap: s.data().tahap } : JSON.parse(JSON.stringify(DEFAULT_DISIPLIN)); } catch (e) { return JSON.parse(JSON.stringify(DEFAULT_DISIPLIN)); } },
     async saveDisiplin(d) { const x = normDisiplin(d); await setDoc(D('settings', 'disiplin'), x); log('SIMPAN_TAHAP', x.tahap.length + ' baris'); return x; },
+    async direktoriSiswa() {
+      const s = await getDoc(D('settings', 'direktoriSiswa')); if (!s.exists()) return [];
+      const it = s.data().items || {}; return Object.keys(it).map(k => ({ userId: k, nama: it[k][0] || '', kelasId: it[k][1] || '' }));
+    },
+    async syncDirektori() {
+      const us = (await allUsers()).filter(u => u.role === 'siswa' && u.status === 'Aktif'), items = {}; us.forEach(u => { items[u.userId] = [u.nama, u.kelasId]; });
+      await setDoc(D('settings', 'direktoriSiswa'), { items }); log('SINKRON_DIREKTORI', us.length + ' siswa'); return { n: us.length };
+    },
     async cariSiswa(nis) {
       const id = String(nis || '').trim().toLowerCase(); if (!USERNAME_RE.test(id)) throw new Error('NIS tidak valid.');
       let s; try { s = await getDoc(D('users', id)); } catch (e) { throw new Error('NIS tidak ditemukan.'); }
@@ -2953,7 +3025,7 @@ VIEWS.a_siswa = async () => {
   const f = S.params.f || { kelasId: '', q: '' };
   const [users, kelas] = await Promise.all([api('listUsers'), api('listKelas')]);
   S.cache.users = users; S.cache.kelas = kelas.sort((a, b) => String(a.namaKelas).localeCompare(String(b.namaKelas), undefined, { numeric: true }));
-  const html = pageHead('Data Siswa', 'Kelola akun siswa (NIS = username)', '<div class="row wrap"><button class="btn sm danger" data-act="hapusSemua" data-j="siswa">' + ic('trash', 'sm') + ' Hapus semua</button><button class="btn sm soft" data-act="impor">' + ic('upload', 'sm') + ' Impor siswa</button><button class="btn sm" data-act="userForm">' + ic('plus', 'sm') + ' Tambah</button></div>') +
+  const html = pageHead('Data Siswa', 'Kelola akun siswa (NIS = username)', '<div class="row wrap"><button class="btn sm ghost" data-act="sinkronDir" title="Memperbarui daftar pencarian nama siswa untuk pengurus OSIS">' + ic('refresh', 'sm') + ' Sinkronkan pencarian</button><button class="btn sm danger" data-act="hapusSemua" data-j="siswa">' + ic('trash', 'sm') + ' Hapus semua</button><button class="btn sm soft" data-act="impor">' + ic('upload', 'sm') + ' Impor siswa</button><button class="btn sm" data-act="userForm">' + ic('plus', 'sm') + ' Tambah</button></div>') +
     '<div class="grid2"><select class="inp" id="fKelas" aria-label="Filter kelas"><option value="">Semua kelas</option>' + kelas.map(k => '<option value="' + esc(k.kelasId) + '"' + (f.kelasId === k.kelasId ? ' selected' : '') + '>' + esc(k.namaKelas) + '</option>').join('') + '</select><input class="inp" id="fQ" type="search" placeholder="Cari nama atau NIS" value="' + esc(f.q) + '" aria-label="Cari siswa"></div>' +
     '<div class="card" id="uList"></div>';
   const paintList = () => {
@@ -3666,22 +3738,27 @@ ACT.suratManual = el => {
 
 /* ---- Siswa: poin saya + (OSIS) lapor pelanggaran ---- */
 VIEWS.s_disiplin = async () => {
-  const u = S.user, [pel, cfg, jenis] = await Promise.all([api('listPelanggaran', { siswaId: u.userId }), api('getDisiplin'), u.osis ? api('listJenis') : []]);
+  const u = S.user, [pel, cfg, jenis, dir, kelasL] = await Promise.all([api('listPelanggaran', { siswaId: u.userId }), api('getDisiplin'), u.osis ? api('listJenis') : [], u.osis ? api('direktoriSiswa') : [], u.osis ? api('listKelas') : []]);
   const mine = u.osis ? await api('listPelanggaran', { pelaporId: u.userId }) : [], tot = totalPoin(pel), t = tahapDari(tot, cfg), nx = tahapNext(tot, cfg), D = { km: {}, cfg };
   const base = (cfg.tahap[0] || { min: 100 }).min, tgt = nx ? nx.min : base, pct = Math.min(100, Math.round(tot / (nx ? nx.min : Math.max(tot, base)) * 100));
   const html = pageHead('Kedisiplinan', 'Poin pelanggaran tata tertib (berlaku selama menjadi siswa).') +
     '<div class="card stack"><div class="row between"><span class="small muted">Total poin pelanggaran</span><b class="tnum" style="font-size:30px">' + tot + '</b></div><div class="bar"><i style="width:' + pct + '%"></i></div><div class="small">' + (t ? '<b>' + esc(t.aksi) + '</b>' : 'Belum ada sanksi. Pertahankan kedisiplinan!') + (nx ? '<br><span class="muted">Tahap berikutnya pada ' + nx.min + ' poin: ' + esc(nx.aksi) + '</span>' : '') + '</div></div>' +
     '<div class="card"><h3>Riwayat pelanggaran</h3>' + (pel.length ? '<div class="list">' + pel.map(p => '<div class="item"><div class="dot-av tnum" style="font-size:12px;background:linear-gradient(135deg,#8DB663,#E8924A);color:#fff">+' + p.poin + '</div><div class="grow"><div class="ttl">' + esc(p.jenisNama) + '</div><div class="sub">' + esc(fmtPendek(p.tanggal)) + (p.catatan ? ' · ' + esc(p.catatan) : '') + '</div></div></div>').join('') + '</div>' : emptyBox('Tidak ada catatan pelanggaran. Bagus!', 'check')) + '</div>' +
-    (u.osis ? '<form class="card stack" id="osForm"><h3>Lapor pelanggaran (pengurus OSIS)</h3><p class="small muted">Laporan akan diverifikasi wali kelas, BK, atau admin sebelum poin dihitung.</p><div class="row" style="gap:8px"><input class="inp grow" id="osNis" placeholder="NIS siswa" inputmode="text" autocapitalize="none" aria-label="NIS siswa"><button type="button" class="btn sm soft" id="osCari">Cari</button></div><div class="small bold" id="osNama"></div>' +
-      '<label class="f" for="osJ">Jenis pelanggaran<select class="inp" id="osJ">' + jenisOpt(jenis) + '</select></label><div class="grid2"><label class="f" for="osT">Tanggal kejadian<input class="inp" type="date" id="osT" max="' + today() + '" value="' + today() + '"></label><label class="f" for="osC">Keterangan<input class="inp" id="osC" maxlength="200"></label></div><div id="osErr" class="err" hidden></div><button class="btn" type="submit">Kirim laporan</button></form>' +
+    (u.osis ? '<form class="card stack" id="osForm"><h3>Lapor pelanggaran (pengurus OSIS)</h3><p class="small muted">Laporan akan diverifikasi wali kelas, BK, atau admin sebelum poin dihitung.</p>' +
+      (dir.length ? komboHtml('osS', 'Nama siswa', 'Ketik nama atau kelas, mis. aisyah atau X-1') : '<div class="notice warn">' + ic('info') + '<div>Pencarian nama belum aktif. Minta admin menekan <b>Sinkronkan pencarian</b> di Data Siswa. Sementara itu, cari memakai NIS.</div></div><div class="row" style="gap:8px"><input class="inp grow" id="osNis" placeholder="NIS siswa" inputmode="text" autocapitalize="none" aria-label="NIS siswa"><button type="button" class="btn sm soft" id="osCari">Cari</button></div>') + '<div class="small bold" id="osNama"></div>' +
+      komboHtml('osJ', 'Jenis pelanggaran', 'Ketik kata kunci, mis. rokok, terlambat, dasi') + '<div class="xs muted" id="osPoin"></div><div class="grid2"><label class="f" for="osT">Tanggal kejadian<input class="inp" type="date" id="osT" max="' + today() + '" value="' + today() + '"></label><label class="f" for="osC">Keterangan<input class="inp" id="osC" maxlength="200"></label></div><div id="osErr" class="err" hidden></div><button class="btn" type="submit">Kirim laporan</button></form>' +
       '<div class="card"><h3>Laporan saya</h3>' + (mine.length ? '<div class="list">' + mine.slice(0, 50).map(p => '<div class="item"><div class="grow"><div class="ttl">' + esc(p.siswaNama) + '</div><div class="sub">' + esc(p.jenisNama) + ' · ' + esc(fmtPendek(p.tanggal)) + '</div></div>' + stPill(p.status) + '</div>').join('') + '</div>' : emptyBox('Belum ada laporan.', 'file')) + '</div>' : '');
   return {
     html, after: () => {
       if (!u.osis) return; let target = null;
-      $('#osCari').onclick = async () => { const r = await run(() => api('cariSiswa', $('#osNis').value)); target = r || null; $('#osNama').textContent = r ? r.nama + (r.kelasNama ? ' · ' + r.kelasNama : '') : ''; };
+      const kn = {}; kelasL.forEach(k => { kn[k.kelasId] = k.namaKelas; });
+      if (dir.length) kombo('osS', dir.map(x => { const k = kn[x.kelasId] || ''; return { id: x.userId, label: x.nama + (k ? ' · ' + k : ''), teks: (x.nama + ' ' + k + ' ' + x.userId).toLowerCase(), html: '<div class="grow"><div class="ttl">' + esc(x.nama) + '</div><div class="sub">' + esc(k || '-') + ' · NIS ' + esc(x.userId) + '</div></div>', nama: x.nama, kelas: k }; }).sort((a, b) => a.label.localeCompare(b.label)), 'Tidak ada siswa yang cocok.', x => { target = { userId: x.id, nama: x.nama }; $('#osNama').textContent = x.label; }, () => { target = null; $('#osNama').textContent = ''; });
+      else $('#osCari').onclick = async () => { const r = await run(() => api('cariSiswa', $('#osNis').value)); target = r || null; $('#osNama').textContent = r ? r.nama + (r.kelasNama ? ' · ' + r.kelasNama : '') : ''; };
+      const jn = jenis.filter(j => j.aktif);
+      kombo('osJ', jn.map(j => ({ id: j.id, label: j.kode + ' · ' + j.nama, teks: (j.kode + ' ' + j.nama + ' ' + (j.kelompokNama || '')).toLowerCase(), html: '<div class="grow"><div class="ttl">' + esc(j.kode + ' · ' + j.nama) + '</div><div class="sub">' + esc(j.kelompokNama || '') + '</div></div><b class="tnum">' + j.poin + '</b>', poin: j.poin })), 'Tidak ada butir yang cocok.', x => { $('#osPoin').textContent = '+' + x.poin + ' poin'; }, () => { $('#osPoin').textContent = ''; });
       $('#osForm').onsubmit = async ev => {
         ev.preventDefault(); const err = $('#osErr'); err.hidden = true;
-        if (!target || target.userId !== $('#osNis').value.trim().toLowerCase()) { err.textContent = 'Cari NIS siswa terlebih dahulu.'; err.hidden = false; return; } if (!$('#osJ').value) { err.textContent = 'Pilih jenis pelanggaran.'; err.hidden = false; return; }
+        if (!target || (!dir.length && target.userId !== $('#osNis').value.trim().toLowerCase())) { err.textContent = dir.length ? 'Pilih nama siswa dari daftar saran.' : 'Cari NIS siswa terlebih dahulu.'; err.hidden = false; return; } if (!$('#osJ').value) { err.textContent = 'Pilih jenis pelanggaran.'; err.hidden = false; return; }
         const r = await run(() => api('savePelanggaran', { siswaIds: [target.userId], jenisId: $('#osJ').value, tanggal: $('#osT').value, catatan: $('#osC').value })); if (r) { toast('Laporan terkirim, menunggu verifikasi', 'ok'); reload(); }
       };
     }
@@ -5012,6 +5089,22 @@ ACT.mapelForm = el => {
     catch (e) { err.textContent = e.message; err.hidden = false; } finally { loading(false); }
   };
 };
+function komboHtml(id, label, ph) {
+  return '<div class="f" style="position:relative"><label for="' + id + 'Q">' + label + '</label><input type="hidden" id="' + id + '" value=""><input class="inp" id="' + id + 'Q" autocomplete="off" placeholder="' + esc(ph) + '" role="combobox" aria-expanded="false" aria-controls="' + id + 'Res"><div id="' + id + 'Res" class="list" role="listbox" hidden style="position:absolute;left:0;right:0;top:100%;z-index:20;max-height:280px;overflow:auto;background:var(--surface,#fff);border:1px solid var(--line,#ccc);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.15);margin-top:4px"></div></div>';
+}
+/* Kotak pilih dengan pencarian: ketik beberapa kata, saran muncul. items = [{id, label, teks, html}] */
+function kombo(id, items, kosong, onPick, onClear) {
+  const q = $('#' + id + 'Q'), h = $('#' + id), res = $('#' + id + 'Res');
+  const cari = () => { const w = q.value.toLowerCase().replace(/[·]/g, ' ').trim().split(/\s+/).filter(Boolean); return items.filter(x => w.every(k => x.teks.indexOf(k) > -1)).slice(0, 30); };
+  const tampil = () => { const hit = cari(); res.innerHTML = hit.length ? hit.map(x => '<div class="item" role="option" tabindex="-1" style="cursor:pointer" data-id="' + esc(x.id) + '">' + x.html + '</div>').join('') : '<div style="padding:12px" class="small muted">' + esc(kosong) + '</div>'; res.hidden = false; q.setAttribute('aria-expanded', 'true'); };
+  const pilih = i => { const x = items.find(v => v.id === i); if (!x) return; h.value = i; q.value = x.label; res.hidden = true; q.setAttribute('aria-expanded', 'false'); if (onPick) onPick(x); };
+  q.oninput = () => { h.value = ''; if (onClear) onClear(); tampil(); };
+  q.onfocus = () => { if (!h.value) tampil(); else q.select(); };
+  q.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const f = res.querySelector('[data-id]'); if (!res.hidden && f) pilih(f.dataset.id); } else if (e.key === 'Escape') res.hidden = true; };
+  res.onmousedown = e => { e.preventDefault(); const it = e.target.closest('[data-id]'); if (it) pilih(it.dataset.id); };
+  q.onblur = () => { res.hidden = true; };
+}
+ACT.sinkronDir = async () => { const r = await run(() => api('syncDirektori')); if (r) toast('Pencarian siswa diperbarui (' + r.n + ' siswa)', 'ok'); };
 function konfirmKetik(judul, teks, kata, label) {
   return new Promise(res => {
     const m = modal('<h3 style="font-size:17px;font-weight:700">' + esc(judul) + '</h3><p class="muted" style="margin:8px 0 12px">' + esc(teks) + '</p><label class="f"><span>Ketik <b>' + esc(kata) + '</b> untuk melanjutkan</span><input class="inp" id="kkIn" autocomplete="off" autocapitalize="characters"></label><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn ghost" data-close>Batal</button><button class="btn danger" id="kkOk" disabled>' + esc(label) + '</button></div>', { onClose: () => res(false) });
