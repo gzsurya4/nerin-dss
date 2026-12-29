@@ -4,10 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nerin Smartschool</title>
-<meta name="theme-color" content="#8DB663">
+<meta name="theme-color" content="#2F6B4F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<link id="mfLink" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Nerin%20Smartschool%22%2C%22short_name%22%3A%22Nerin%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%23F6F8FD%22%2C%22theme_color%22%3A%22%233F6FE8%22%2C%22lang%22%3A%22id%22%7D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Nerin">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
@@ -644,6 +648,21 @@ html,body{background:#fff!important}
 #absenRoot:not([data-theme]) .btn.ghost:hover{background:#F1EADD;color:#111}
 #absenRoot:not([data-theme]) .btn.danger:hover{background:#F6D3D3;color:var(--bad)}
 }
+
+/* ===== Nilai: skala warna, deskripsi ===== */
+#absenRoot .nl-bar{height:10px;border-radius:999px}
+#absenRoot .nl-leg{margin-bottom:10px}
+#absenRoot .nl-leg-t{display:flex;font-size:11px;color:var(--muted);margin-top:4px;position:relative;min-height:16px}
+#absenRoot .nl-mark{position:absolute;transform:translateX(-50%);white-space:nowrap;font-weight:600;color:var(--ink)}
+#absenRoot .pred-b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font-weight:700;font-size:13px}
+
+/* ===== Ajakan instal PWA, copyright login ===== */
+#absenRoot .pwa-sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));width:min(440px,calc(100% - 24px));z-index:60;display:flex;gap:12px;align-items:center;padding:14px;border-radius:24px;background:var(--surface);color:var(--ink);border:1px solid var(--line);box-shadow:0 18px 44px rgba(30,43,36,.22);animation:pwaUp .35s ease}
+#absenRoot .pwa-sheet img{border-radius:14px;flex:none}
+#absenRoot .pwa-sheet .pwa-btn{display:flex;flex-direction:column;gap:6px;flex:none}
+@keyframes pwaUp{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-width:520px){#absenRoot .pwa-sheet{flex-wrap:wrap}#absenRoot .pwa-sheet .pwa-btn{flex-direction:row;width:100%}#absenRoot .pwa-sheet .pwa-btn .btn{flex:1}}
+#absenRoot .login-copy{text-align:center;font-size:12px;color:#5E7565;margin-top:10px;letter-spacing:.02em}
 </style>
 </head>
 <body style="margin:0">
@@ -691,6 +710,7 @@ html,body{background:#fff!important}
       </div>
     </form>
     <div class="login-foot" id="lgFoot">Absensi memakai foto selfie, lokasi sekolah, dan jam server.</div>
+    <div class="login-copy">Copyright © gzsurya</div>
   </section>
 
   <div id="app" class="scr" hidden>
@@ -946,6 +966,28 @@ function cekJadwalMengajar(d, slots, pengampu, hariAktif) {
   return { id: d.kelasId + '_' + hari + '_' + a, kelasId: d.kelasId, mapelId: d.mapelId, hari, jamMulai: a, jamSelesai: b };
 }
 const HADIR_ID = 'hadir', HADIR_NAMA = 'Kehadiran Kelas';
+/* ===== Warna nilai (merah -> kuning -> hijau), deskripsi nilai, ceklis ===== */
+const DESK_DEFAULT = {
+  A: 'Menunjukkan penguasaan yang amat baik pada seluruh tujuan pembelajaran dan mampu menerapkannya pada konteks baru.',
+  B: 'Menunjukkan penguasaan yang baik pada tujuan pembelajaran; perlu sedikit penguatan pada materi tertentu.',
+  C: 'Menunjukkan penguasaan yang cukup; perlu pendampingan dan latihan tambahan pada sebagian tujuan pembelajaran.',
+  D: 'Belum mencapai ketuntasan; perlu remedial dan bimbingan pada tujuan pembelajaran yang belum dikuasai.'
+};
+function warnaNilai(v, k) {
+  if (v == null || isNaN(v)) return null; k = Math.max(1, Number(k) || 75);
+  let h; if (v >= k) h = 135; else { const t = Math.max(0, v) / k; h = t < 0.5 ? t / 0.5 * 25 : t < 0.85 ? 25 + (t - 0.5) / 0.35 * 30 : 55 + (t - 0.85) / 0.15 * 30; }
+  h = Math.round(h); return { bg: 'hsl(' + h + ' 78% 90%)', fg: 'hsl(' + h + ' 70% 23%)', solid: 'hsl(' + h + ' 70% 55%)' };
+}
+const warnaCss = (v, k) => { const w = warnaNilai(v, k); return w ? 'background:' + w.bg + ';color:' + w.fg + ';font-weight:600;' : ''; };
+function legendNilai(k) {
+  k = Math.max(1, Number(k) || 75); const st = []; for (let v = 0; v <= 100; v += 5) { if (v > k && !st.some(x => x.v === k)) { st.push({ v: k - 0.01, w: warnaNilai(k - 0.01, k) }, { v: k, w: warnaNilai(k, k) }); } st.push({ v, w: warnaNilai(v, k) }); }
+  const seen = {}, uniq = st.filter(x => !seen[x.v] && (seen[x.v] = 1)).sort((a, b) => a.v - b.v);
+  return '<div class="nl-leg" role="img" aria-label="Skala warna nilai: merah rendah, kuning mendekati KKTP, hijau mencapai KKTP"><div class="nl-bar" style="background:linear-gradient(90deg,' + uniq.map(x => x.w.solid + ' ' + x.v + '%').join(',') + ')"></div><div class="nl-leg-t"><span>0 \u00b7 rendah</span><span class="nl-mark" style="left:' + Math.max(8, Math.min(88, k)) + '%">KKTP ' + nilaiFmt(k) + ' (mulai hijau)</span><span class="grow" style="text-align:right">100</span></div></div>';
+}
+const predWarna = p => ({ A: 135, B: 105, C: 52, D: 5 }[p]);
+function deskNilai(doc, pred, nama) { const d = Object.assign({}, DESK_DEFAULT, doc.desk || {}); return String(d[pred] || '').replace(/\{nama\}/g, nama ? namaPendek(nama) : '').trim(); }
+const skorTampil = (k, v) => v == null ? '-' : (k.tipe === 'ceklis' ? (v >= 100 ? '\u2713' : '\u2717') : nilaiFmt(v));
+
 const DEFAULT_KOMPONEN = [{ id: 'k1', nama: 'Tugas', bobot: 15 }, { id: 'k2', nama: 'Ulangan Harian', bobot: 25 }, { id: 'k3', nama: 'PTS', bobot: 20 }, { id: 'k4', nama: 'PAS', bobot: 30 }, { id: HADIR_ID, nama: HADIR_NAMA, bobot: 10 }];
 /* Komponen "Kehadiran Kelas" wajib ada; nilainya otomatis (persen H dari Absensi Kelas). Dokumen lama tanpa komponen ini disisipi bobot 10 dan bobot lain diskalakan ke 90. */
 function ensureHadir(kom) {
@@ -961,7 +1003,7 @@ function hadirMap(list) {
 }
 const BIDANG_BIMBINGAN = ['Akademik', 'Kehadiran', 'Sikap & Disiplin', 'Pribadi & Sosial', 'Lainnya'];
 function cekNilai(d) {
-  const kom = (d.komponen || []).map(k => ({ id: String(k.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 8), nama: String(k.nama || '').trim().slice(0, 30), bobot: Math.round(Number(k.bobot)) }));
+  const kom = (d.komponen || []).map(k => Object.assign({ id: String(k.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 8), nama: String(k.nama || '').trim().slice(0, 30), bobot: Math.round(Number(k.bobot)) }, k.tipe === 'ceklis' && String(k.id) !== HADIR_ID ? { tipe: 'ceklis' } : {}));
   if (!kom.length || kom.length > 12) throw new Error('Komponen nilai minimal 1 dan maksimal 12.');
   if (!kom.some(k => k.id === HADIR_ID)) throw new Error('Komponen "Kehadiran Kelas" wajib ada.'); kom.forEach(k => { if (k.id === HADIR_ID) k.nama = HADIR_NAMA; });
   const ids = {}; kom.forEach((k, i) => { if (!k.id || ids[k.id]) k.id = 'k' + (i + 1) + Math.random().toString(36).slice(2, 4); ids[k.id] = 1; if (!k.nama) throw new Error('Nama komponen baris ' + (i + 1) + ' wajib diisi.'); if (!(k.bobot >= 1 && k.bobot <= 100)) throw new Error('Bobot "' + k.nama + '" harus 1-100.'); });
@@ -969,7 +1011,8 @@ function cekNilai(d) {
   const kktp = Number(d.kktp); if (!(kktp >= 0 && kktp <= 100)) throw new Error('KKM/KKTP harus antara 0 dan 100.');
   const skor = {}, nis = Object.keys(d.skor || {}); if (nis.length > 80) throw new Error('Maksimal 80 siswa per kelas.');
   nis.forEach(n => { const o = {}; kom.forEach(k => { const v = (d.skor[n] || {})[k.id]; if (typeof v === 'number' && v >= 0 && v <= 100) o[k.id] = Math.round(v * 100) / 100; }); if (Object.keys(o).length) skor[n] = o; });
-  return { komponen: kom, kktp: Math.round(kktp * 10) / 10, skor };
+  const desk = {}; ['A', 'B', 'C', 'D'].forEach(p => { const t = String((d.desk || {})[p] == null ? DESK_DEFAULT[p] : d.desk[p]).trim().slice(0, 220); desk[p] = t; });
+  return { komponen: kom, kktp: Math.round(kktp * 10) / 10, skor, desk };
 }
 function nilaiAkhir(doc, nis) {
   const s = (doc.skor || {})[nis] || {}; let sum = 0, bw = 0, n = 0;
@@ -1202,6 +1245,11 @@ async function pbkdf2(pw, salt) {
 const randHex = n => toHex(crypto.getRandomValues(new Uint8Array(n)));
 const newId = p => p + randHex(6);
 const USERNAME_RE = /^[a-z0-9-]{3,30}$/;
+/* Username guru boleh memakai titik (.), @, garis bawah (_) dan strip (-); awal dan akhir harus huruf/angka. Siswa (NIS) tetap memakai USERNAME_RE. */
+const USERNAME_GURU_RE = /^[a-z0-9][a-z0-9._@-]{1,62}[a-z0-9]$/;
+const USERNAME_ANY_RE = /^[a-z0-9][a-z0-9._@-]{1,62}[a-z0-9]$/;
+const USERNAME_GURU_MSG = 'Username guru 3-64 karakter: huruf kecil, angka, titik (.), @, garis bawah (_), dan strip (-); harus diawali dan diakhiri huruf/angka.';
+const usernameOk = (un, role) => role === 'guru' || role === 'walikelas' ? USERNAME_GURU_RE.test(un) : USERNAME_RE.test(un);
 
 /* ------------------------------ Deteksi wajah ------------------------------ */
 function loadScript(src) {
@@ -1399,7 +1447,7 @@ const MockDB = (() => {
     async saveUser(d) {
       need('admin');
       const un = String(d.username || '').trim().toLowerCase();
-      if (!USERNAME_RE.test(un)) throw new Error('Username 3-30 karakter: huruf kecil, angka, dan tanda strip (-).');
+      if (!usernameOk(un, d.role)) throw new Error(d.role === 'siswa' ? 'Username 3-30 karakter: huruf kecil, angka, dan tanda strip (-).' : USERNAME_GURU_MSG);
       if (!d.nama || d.nama.trim().length < 2) throw new Error('Nama wajib diisi.');
       if (d.role === 'siswa' && !d.kelasId) throw new Error('Pilih kelas untuk siswa.');
       const rl = d.role === 'walikelas' ? 'guru' : d.role; if (['siswa', 'guru'].indexOf(rl) < 0) throw new Error('Peran tidak valid.');
@@ -1418,7 +1466,7 @@ const MockDB = (() => {
       need('admin'); let ok = 0, skip = 0; const pesan = [];
       rows.forEach((r, i) => {
         const un = String(r.username || '').trim().toLowerCase();
-        if (!USERNAME_RE.test(un) || !r.nama) { skip++; pesan.push('Baris ' + (i + 1) + ': data tidak valid'); return; }
+        if (!USERNAME_GURU_RE.test(un) || !r.nama) { skip++; pesan.push('Baris ' + (i + 1) + ': data tidak valid'); return; }
         if (users.some(x => x.userId === un)) { skip++; pesan.push('Baris ' + (i + 1) + ': username ' + un + ' sudah terdaftar'); return; }
         users.push({ userId: un, username: un, nama: r.nama, role: 'guru', kelasId: '', kelasIds: [], nip: r.nip || '', bk: /^(ya|y|1|true|bk)$/i.test(String(r.bk || '')), noHP: r.noHP || '', status: 'Aktif' }); ok++;
       });
@@ -1626,7 +1674,7 @@ const MockDB = (() => {
     async getNilai(kid, mid) {
       needStaff(); const me = S.user, pg = pengampu.find(p => p.id === kid + '_' + mid), id = kid + '_' + mid, ada = nilaiDocs[id];
       const wali = (me.kelasIds || []).indexOf(kid) > -1; if (!(me.role === 'admin' || wali || (pg && pg.guruId === me.userId))) throw new Error('Anda bukan pengampu mapel ini.');
-      return ada ? JSON.parse(JSON.stringify(ada)) : { kelasId: kid, mapelId: mid, guruId: pg ? pg.guruId : '', komponen: JSON.parse(JSON.stringify(DEFAULT_KOMPONEN)), kktp: 75, skor: {}, baru: true };
+      return ada ? JSON.parse(JSON.stringify(ada)) : { kelasId: kid, mapelId: mid, guruId: pg ? pg.guruId : '', komponen: JSON.parse(JSON.stringify(DEFAULT_KOMPONEN)), kktp: 75, skor: {}, desk: Object.assign({}, DESK_DEFAULT), baru: true };
     },
     async saveNilai(kid, mid, d) {
       needStaff(); const me = S.user, pg = pengampu.find(p => p.id === kid + '_' + mid); if (!pg) throw new Error('Mapel ini belum didistribusikan untuk kelas tersebut.');
@@ -1782,7 +1830,7 @@ async function buildFireDB() {
     async saveAdminSettings(a) { await setDoc(D('settings', 'admin'), a, { merge: true }); },
     async loginUser(username, password) {
       const u = String(username || '').trim().toLowerCase(), bad = new Error('Username atau password salah.');
-      if (!USERNAME_RE.test(u)) throw bad;
+      if (!USERNAME_ANY_RE.test(u) && !USERNAME_RE.test(u)) throw bad;
       await ensureAnon(true);
       const sref = D('sessions', curUid());
       try { await deleteDoc(sref); } catch (e) { /* belum ada sesi */ }
@@ -1837,7 +1885,7 @@ async function buildFireDB() {
     },
     async saveUser(d) {
       const un = String(d.username || '').trim().toLowerCase();
-      if (!USERNAME_RE.test(un)) throw new Error('Username 3-30 karakter: huruf kecil, angka, dan tanda strip (-).');
+      if (!usernameOk(un, d.role)) throw new Error(d.role === 'siswa' ? 'Username 3-30 karakter: huruf kecil, angka, dan tanda strip (-).' : USERNAME_GURU_MSG);
       const nama = String(d.nama || '').trim();
       if (nama.length < 2) throw new Error('Nama wajib diisi.');
       const role = d.role === 'walikelas' ? 'guru' : d.role;
@@ -1941,7 +1989,7 @@ async function buildFireDB() {
       rowsIn.forEach((r, i) => {
         const un = String(r.username || '').trim().toLowerCase(), nama = String(r.nama || '').trim(), nip = String(r.nip || '').trim(), hp = String(r.noHP || '').trim();
         let bad = '';
-        if (!USERNAME_RE.test(un)) bad = 'username tidak valid (huruf kecil/angka/strip, 3-30 karakter)'; else if (nama.length < 2) bad = 'nama kosong'; else if (exist[un]) bad = 'username ' + un + ' sudah terdaftar';
+        if (!USERNAME_GURU_RE.test(un)) bad = 'username tidak valid (huruf kecil, angka, titik, @, _ atau strip; 3-64 karakter)'; else if (nama.length < 2) bad = 'nama kosong'; else if (exist[un]) bad = 'username ' + un + ' sudah terdaftar';
         else if (!/^[0-9A-Za-z .\-]{0,30}$/.test(nip)) bad = 'NIP tidak valid';
         if (bad) { skip++; if (pesan.length < 50) pesan.push('Baris ' + (i + 1) + ': ' + bad); return; }
         exist[un] = true; valid.push({ un, nama, nip, bk: /^(ya|y|1|true|bk)$/i.test(String(r.bk || '')), hp: /^[0-9+ \-]{0,20}$/.test(hp) ? hp : '' });
@@ -2180,14 +2228,14 @@ async function buildFireDB() {
     },
     async getNilai(kid, mid) {
       const s = await getDoc(D('nilai', kid + '_' + mid));
-      if (s.exists()) { const x = s.data(); return { kelasId: kid, mapelId: mid, guruId: x.guruId, komponen: x.komponen || [], kktp: x.kktp, skor: x.skor || {} }; }
+      if (s.exists()) { const x = s.data(); return { kelasId: kid, mapelId: mid, guruId: x.guruId, komponen: x.komponen || [], kktp: x.kktp, skor: x.skor || {}, desk: Object.assign({}, DESK_DEFAULT, x.desk || {}) }; }
       const pg = await getDoc(D('pengampu', kid + '_' + mid));
-      return { kelasId: kid, mapelId: mid, guruId: pg.exists() ? pg.data().guruId : '', komponen: JSON.parse(JSON.stringify(DEFAULT_KOMPONEN)), kktp: 75, skor: {}, baru: true };
+      return { kelasId: kid, mapelId: mid, guruId: pg.exists() ? pg.data().guruId : '', komponen: JSON.parse(JSON.stringify(DEFAULT_KOMPONEN)), kktp: 75, skor: {}, desk: Object.assign({}, DESK_DEFAULT), baru: true };
     },
     async saveNilai(kid, mid, d) {
       const pg = await getDoc(D('pengampu', kid + '_' + mid)); if (!pg.exists()) throw new Error('Mapel ini belum didistribusikan untuk kelas tersebut.');
       if (S.user.role !== 'admin' && pg.data().guruId !== S.user.userId) throw new Error('Anda bukan pengampu mapel ini pada kelas tersebut.');
-      const v = cekNilai(d); await setDoc(D('nilai', kid + '_' + mid), { kelasId: kid, mapelId: mid, guruId: pg.data().guruId, komponen: v.komponen, kktp: v.kktp, skor: v.skor, updatedAt: serverTimestamp() }); log('SIMPAN_NILAI', kid + '_' + mid);
+      const v = cekNilai(d); await setDoc(D('nilai', kid + '_' + mid), { kelasId: kid, mapelId: mid, guruId: pg.data().guruId, komponen: v.komponen, kktp: v.kktp, skor: v.skor, desk: v.desk, updatedAt: serverTimestamp() }); log('SIMPAN_NILAI', kid + '_' + mid);
     },
     async nilaiKelas(kid) { return (await rows(query(C('nilai'), where('kelasId', '==', kid)))).map(x => ({ kelasId: x.kelasId, mapelId: x.mapelId, guruId: x.guruId, komponen: x.komponen || [], kktp: x.kktp, skor: x.skor || {} })); },
     async listBimbingan(f) {
@@ -2392,17 +2440,9 @@ async function run(fn, opt) {
 
 /* ------------------------------ PWA ------------------------------ */
 const PWA = {
-  swSource: "const C='absensi-v2';self.addEventListener('install',e=>{self.skipWaiting()});self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});" +
-    "self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);const st=/\\.(js|css|woff2?|png|jpg|svg|bin|json)$/.test(u.pathname)||u.host.indexOf('gstatic')>-1||u.host.indexOf('jsdelivr')>-1;" +
-    "if(st){e.respondWith(caches.match(r).then(h=>h||fetch(r).then(n=>{const cp=n.clone();caches.open(C).then(c=>c.put(r,cp));return n})))}" +
-    "else{e.respondWith(fetch(r).catch(()=>caches.match(r).then(h=>h||new Response('<meta charset=utf-8><body style=\"font-family:sans-serif;text-align:center;padding:40px\"><h2>Anda sedang offline</h2><p>Absensi memerlukan koneksi internet.</p>',{headers:{'Content-Type':'text/html'}}))))}});",
   init() {
-    try { // manifest dinamis agar start_url sesuai alamat halaman saat ini
-      const base = location.href.split('#')[0];
-      const mf = { name: S.pub.sidebarNama + ' ' + S.pub.namaSekolah, short_name: S.pub.sidebarNama.slice(0, 12), start_url: base, scope: base, display: 'standalone', orientation: 'portrait', background_color: '#F5F8F4', theme_color: '#8DB663', lang: 'id', icons: [{ src: logoSrc(), sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: logoSrc(), sizes: '512x512', type: 'image/png', purpose: 'any' }] };
-      const link = $('#mfLink'); if (link) link.href = URL.createObjectURL(new Blob([JSON.stringify(mf)], { type: 'application/manifest+json' }));
-    } catch (e) { /* manifest statis tetap dipakai */ }
-    try { if ('serviceWorker' in navigator) navigator.serviceWorker.register(URL.createObjectURL(new Blob([this.swSource], { type: 'text/javascript' }))).catch(() => { }); } catch (e) { /* peramban tidak mengizinkan service worker dari blob */ }
+    try { if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { /* peramban tidak mendukung service worker */ }
+    setTimeout(() => { if (!S.installEvt) pwaAsk(); }, 1800);
   }
 };
 const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
@@ -2414,8 +2454,20 @@ function installHtml() {
   return '';
 }
 const paintInstall = () => $$('[data-install]').forEach(el => { el.innerHTML = installHtml(); });
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installEvt = e; paintInstall(); });
-window.addEventListener('appinstalled', () => { S.installEvt = null; paintInstall(); toast('Aplikasi berhasil dipasang', 'ok'); });
+const pwaFlag = { get: () => { try { return localStorage.getItem('nerin.pwaAsked'); } catch (e) { return null; } }, set: () => { try { localStorage.setItem('nerin.pwaAsked', '1'); } catch (e) { /* penyimpanan diblokir */ } } };
+const inFrame = () => { try { return window.self !== window.top; } catch (e) { return true; } };
+function pwaSheet(mode) {
+  if ($('#pwaSheet')) return;
+  const el = document.createElement('div'); el.id = 'pwaSheet'; el.className = 'pwa-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Pasang aplikasi');
+  el.innerHTML = '<img src="icons/icon-192.png" alt="" width="52" height="52"><div class="grow"><div class="bold">Pasang Nerin Smartschool</div>' + (mode === 'ios' ? '<div class="small">Ketuk <b>Bagikan</b> di Safari, lalu pilih <b>Tambah ke Layar Utama</b> agar bisa dibuka seperti aplikasi.</div>' : '<div class="small">Buka lebih cepat dari layar utama dan tampil layar penuh seperti aplikasi.</div>') + '</div><div class="pwa-btn">' + (mode === 'ios' ? '' : '<button class="btn sm" data-act="pwaPasang">Pasang</button>') + '<button class="btn sm ghost" data-act="pwaNanti">' + (mode === 'ios' ? 'Mengerti' : 'Nanti') + '</button></div>';
+  root().appendChild(el);
+}
+function pwaAsk() {
+  if (isStandalone() || inFrame() || pwaFlag.get() === '1') return;
+  if (S.installEvt) pwaSheet('install'); else if (isIOS()) pwaSheet('ios');
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.installEvt = e; paintInstall(); setTimeout(pwaAsk, 900); });
+window.addEventListener('appinstalled', () => { S.installEvt = null; paintInstall(); { const sh = $('#pwaSheet'); if (sh) sh.remove(); } pwaFlag.set(); toast('Aplikasi berhasil dipasang', 'ok'); });
 const onNet = () => { $('#offline').hidden = navigator.onLine !== false; };
 window.addEventListener('online', onNet); window.addEventListener('offline', onNet);
 
@@ -2445,7 +2497,7 @@ function paintHeader() {
 
 /* ============================ NAVIGASI & SHELL ============================ */
 /* Item menu: [route, label, ikon, 'm' = tampil di bilah bawah ponsel, 'soon' = modul tahap berikutnya]. ['#', 'JUDUL'] = judul grup. */
-const NAV_IC = {g_kelompok: 'kelompok', g_denah: 'denah', s_ahInput: 'calcheck', a_ahInput: 'calcheck', a_ahLaporan: 'report', a_ahIzin: 'medkit', g_ahInput: 'calcheck', g_ahLaporan: 'report', g_ahIzin: 'medkit', a_kelas: 'school', a_siswa: 'gradcap', a_guru: 'idcard', a_mapel: 'booklist', a_izin: 'mail', a_jadwalmengajar: 'timetable', a_kalender: 'calendar', a_periode: 'layers', a_absenkelas: 'checklist', a_nilai: 'trend', a_jurnal: 'notebook', a_bimbingan: 'chat', a_panggilan: 'bell', g_absenkelas: 'checklist', g_nilai: 'trend', g_jurnal: 'notebook', g_arsip: 'archive', g_jadwal: 'timetable', g_bimbingan: 'chat', w_izin: 'mail', g_atp: 'route', g_kalender: 'calendar', g_prota: 'layers', g_promes: 'calrows', g_modul: 'edit', g_bahan: 'bookopen', g_lkpd: 'clipboard', g_rubrik: 'star', g_soal: 'help', g_perangkat: 'folder', g_analisis: 'pie', g_butir: 'sliders', g_bk: 'scale', izin: 'mail'};
+const NAV_IC = {g_pernyataan: 'file', g_panggilan: 'bell', g_kelompok: 'kelompok', g_denah: 'denah', s_ahInput: 'calcheck', a_ahInput: 'calcheck', a_ahLaporan: 'report', a_ahIzin: 'medkit', g_ahInput: 'calcheck', g_ahLaporan: 'report', g_ahIzin: 'medkit', a_kelas: 'school', a_siswa: 'gradcap', a_guru: 'idcard', a_mapel: 'booklist', a_izin: 'mail', a_jadwalmengajar: 'timetable', a_kalender: 'calendar', a_periode: 'layers', a_absenkelas: 'checklist', a_nilai: 'trend', a_jurnal: 'notebook', a_bimbingan: 'chat', a_panggilan: 'bell', g_absenkelas: 'checklist', g_nilai: 'trend', g_jurnal: 'notebook', g_arsip: 'archive', g_jadwal: 'timetable', g_bimbingan: 'chat', w_izin: 'mail', g_atp: 'route', g_kalender: 'calendar', g_prota: 'layers', g_promes: 'calrows', g_modul: 'edit', g_bahan: 'bookopen', g_lkpd: 'clipboard', g_rubrik: 'star', g_soal: 'help', g_perangkat: 'folder', g_analisis: 'pie', g_butir: 'sliders', g_bk: 'scale', izin: 'mail'};
 const navIc = n => NAV_IC[n[0]] || n[2];
 const NAV_SISWA = [['beranda', 'Beranda', 'home', 'm'], ['absen', 'Absen', 'camera', 'm'], ['izin', 'Izin/Sakit', 'file', 'm'], ['riwayat', 'Riwayat', 'clock', 'm'], ['s_disiplin', 'Kedisiplinan', 'alert'], ['profil', 'Profil', 'user']];
 const NAV_ADMIN = [
@@ -2464,8 +2516,8 @@ function navGuru(u) {
   if (isBKU(u)) n.push(['#', 'Absen Harian Kelas'], ['g_ahInput', 'Input Absen Harian', 'clock'], ['g_ahLaporan', 'Laporan Absensi', 'chart'], ['g_ahIzin', 'Pengajuan Izin/Sakit', 'file']);
   n.push(['#', 'Modul Ajar'], ['g_cp', '1. Capaian Pembelajaran', 'target', ''], ['g_atp', '2. ATP', 'target', ''], ['g_kalender', '3. Kalender Pendidikan', 'clock', ''], ['g_prota', '4. Prota', 'grid', ''], ['g_promes', '5. Promes', 'file', ''], ['g_kktp', '6. KKTP', 'check', ''], ['g_modul', '7. Generator Modul Ajar', 'edit', ''], ['g_bahan', '8. Bahan Ajar', 'book', ''], ['g_lkpd', '9. LKPD', 'edit', ''], ['g_rubrik', '10. Rubrik Penilaian', 'check', ''], ['g_soal', '11. Bank Soal', 'book', ''], ['g_perangkat', '12. Perangkat Ajar', 'file', '']);
   n.push(['#', 'Evaluasi Belajar'], ['g_analisis', 'Analisis Nilai', 'chart', ''], ['g_butir', 'Analisis Butir Soal', 'target', '']);
-  n.push(['#', 'Kedisiplinan'], ['g_pelanggaran', 'Catat Pelanggaran', 'alert', '']);
-  if (isBKU(u)) n.push(['g_bk', 'Laporan Pelanggaran', 'alert', '']);
+  n.push(['#', isBKU(u) ? 'Catatan Kedisiplinan' : 'Kedisiplinan'], ['g_pelanggaran', 'Catat Pelanggaran', 'alert', '']);
+  if (isBKU(u)) n.push(['g_bk', 'Laporan Pelanggaran', 'alert', ''], ['g_pernyataan', 'Surat Pernyataan', 'file', ''], ['g_panggilan', 'Surat Panggilan Ortu', 'file', '']);
   n.push(['profil', 'Profil', 'user', 'm']);
   return n;
 }
@@ -3605,9 +3657,10 @@ ACT.dnPdf = () => {
 /* ============================ TAHAP 2: NILAI & LEGER ============================ */
 const nilaiFmt = n => (n == null ? '-' : String(n).replace('.', ','));
 function nlEditorRows(kom) {
-  return kom.map((k, i) => { const w = k.id === HADIR_ID; return '<div class="item nlr" data-id="' + esc(k.id) + '" style="gap:8px"><input class="inp nlNama grow" maxlength="30" value="' + esc(k.nama) + '" aria-label="Nama komponen"' + (w ? ' disabled' : '') + '><input class="inp nlBobot" type="number" min="1" max="100" style="width:84px" value="' + esc(k.bobot) + '" aria-label="Bobot (%)"><span class="small muted">%</span>' + (w ? '<span class="tag" title="Otomatis dari Absensi Kelas">otomatis</span>' : '<button class="btn sm danger" data-act="nlDel" data-i="' + i + '" aria-label="Hapus komponen">' + ic('trash', 'sm') + '</button>') + '</div>'; }).join('');
+  return kom.map((k, i) => { const w = k.id === HADIR_ID; return '<div class="item nlr" data-id="' + esc(k.id) + '" style="gap:8px"><input class="inp nlNama grow" maxlength="30" value="' + esc(k.nama) + '" aria-label="Nama komponen"' + (w ? ' disabled' : '') + '>' + (w ? '' : '<select class="inp nlTipe" style="width:112px" aria-label="Jenis penilaian"><option value="skor"' + (k.tipe === 'ceklis' ? '' : ' selected') + '>Angka</option><option value="ceklis"' + (k.tipe === 'ceklis' ? ' selected' : '') + '>Ceklis</option></select>') + '<input class="inp nlBobot" type="number" min="1" max="100" style="width:84px" value="' + esc(k.bobot) + '" aria-label="Bobot (%)"><span class="small muted">%</span>' + (w ? '<span class="tag" title="Otomatis dari Absensi Kelas">otomatis</span>' : '<button class="btn sm danger" data-act="nlDel" data-i="' + i + '" aria-label="Hapus komponen">' + ic('trash', 'sm') + '</button>') + '</div>'; }).join('');
 }
-const nlRead = () => $$('.nlr').map(r => ({ id: r.dataset.id, nama: r.querySelector('.nlNama').value, bobot: r.querySelector('.nlBobot').value }));
+const nlRead = () => $$('.nlr').map(r => { const t = r.querySelector('.nlTipe'); return { id: r.dataset.id, nama: r.querySelector('.nlNama').value, bobot: r.querySelector('.nlBobot').value, tipe: t && t.value === 'ceklis' ? 'ceklis' : 'skor' }; });
+const nlDeskRead = () => { const o = {}; $$('.nlDesk').forEach(t => { o[t.dataset.p] = t.value; }); return o; };
 async function nilaiPage(admin) {
   const u = S.user, [kelas, mapel, pengampu] = await Promise.all([api('listKelas'), api('listMapel'), api('listPengampu')]);
   kelas.sort(byKelasNama); const km = {}, mm = {}; kelas.forEach(k => { km[k.kelasId] = k.namaKelas; }); mapel.forEach(m => { mm[m.mapelId] = m.nama; });
@@ -3624,25 +3677,34 @@ async function nilaiPage(admin) {
   const [doc, siswaRaw, sesiK] = await Promise.all([api('getNilai', kid, mid), api('listSiswa', kid), api('listSesi', { kelasId: kid, mapelId: mid })]), siswa = siswaRaw.sort(byNama), eh = ensureHadir(doc.komponen);
   doc.komponen = eh.komponen; doc.hadir = hadirMap(sesiK); doc.hadirBaru = eh.baru; doc.nSesi = sesiK.length;
   const kcfg = await api('getKktp'), semK = semSekarang(), rec = kktpRec(kcfg, km[kid], semK); if (doc.baru && rec) doc.kktp = rec.kktp;
-  S.cache.nl = { kid, mid, doc, siswa, km, mm, rec, semK };
+  doc.desk = Object.assign({}, DESK_DEFAULT, doc.desk || {}); S.cache.nl = { kid, mid, doc, siswa, km, mm, rec, semK };
   const bindPick = () => { $('#nlPick').onchange = e => go(S.route, { tab, km: e.target.value }); };
   if (tab === 'atur') {
     S.cache.nlKom = JSON.parse(JSON.stringify(doc.komponen));
-    const html = pageHead(judul, mm[mid] + ' · ' + km[kid]) + tabs + pick + '<div class="card stack"><h3>Komponen & bobot nilai</h3><p class="small muted">Nilai akhir = rata-rata tertimbang dari komponen yang sudah terisi. Total bobot harus 100%. <b>Kehadiran Kelas</b> wajib ada dan nilainya otomatis (persentase hadir dari Absensi Kelas); Anda hanya dapat mengubah bobotnya. Komponen lain bebas diubah.</p>' + (doc.hadirBaru ? '<div class="notice warn">' + ic('info') + '<div>Komponen Kehadiran Kelas baru ditambahkan (bobot 10%) dan bobot lain disesuaikan. Tekan Simpan pengaturan untuk menetapkannya.</div></div>' : '') + '<div class="list" id="nlRows">' + nlEditorRows(S.cache.nlKom) + '</div><div class="row between"><b class="small">Total bobot: <span id="nlTot" class="tnum"></span>%</b><button class="btn sm soft" data-act="nlAdd">' + ic('plus', 'sm') + ' Tambah komponen</button></div>' +
-      (rec ? '<div class="notice">' + ic('info') + '<div>KKTP sekolah untuk kelas ' + esc(tingkatDari(km[kid])) + ' semester ' + (semK === 'gasal' ? 'Gasal' : 'Genap') + ' adalah <b>' + rec.kktp + '</b>. Predikat: D &lt; ' + rec.kktp + ', C ' + rec.kktp + '-' + (rec.min - 1) + ', B ' + rec.min + '-' + rec.max + ', A ' + (rec.max + 1) + '-100. ' + (doc.baru ? 'Nilai ini dipakai sebagai KKTP awal.' : '') + ' <button type="button" class="btn sm soft" data-act="nlPakaiKktp" data-v="' + rec.kktp + '">Pakai KKTP sekolah</button></div></div>' : '') + '<label class="f" for="nlKktp">KKM / KKTP (nilai minimal tuntas)<input class="inp" type="number" id="nlKktp" min="0" max="100" step="0.1" value="' + esc(doc.kktp) + '" style="max-width:160px"></label><div id="nlErr" class="err" hidden></div><button class="btn" data-act="nlSaveAtur">Simpan pengaturan</button></div>';
-    return { html, after: () => { bindPick(); const hit = () => { $('#nlTot').textContent = nlRead().reduce((a, k) => a + (Number(k.bobot) || 0), 0); }; $('#nlRows').addEventListener('input', hit); S.cache.nlHit = hit; hit(); } };
+    const html = pageHead(judul, mm[mid] + ' · ' + km[kid]) + tabs + pick + '<div class="card stack"><h3>Komponen & bobot nilai</h3><p class="small muted">Nilai akhir = rata-rata tertimbang dari komponen yang sudah terisi. Total bobot harus 100%. <b>Kehadiran Kelas</b> wajib ada dan nilainya otomatis (persentase hadir dari Absensi Kelas); Anda hanya dapat mengubah bobotnya. Komponen lain bebas diubah. Pilih jenis <b>Ceklis</b> bila penilaiannya hanya selesai/belum (centang = 100, tidak dicentang = 0).</p>' + (doc.hadirBaru ? '<div class="notice warn">' + ic('info') + '<div>Komponen Kehadiran Kelas baru ditambahkan (bobot 10%) dan bobot lain disesuaikan. Tekan Simpan pengaturan untuk menetapkannya.</div></div>' : '') + '<div class="list" id="nlRows">' + nlEditorRows(S.cache.nlKom) + '</div><div class="row between"><b class="small">Total bobot: <span id="nlTot" class="tnum"></span>%</b><button class="btn sm soft" data-act="nlAdd">' + ic('plus', 'sm') + ' Tambah komponen</button></div>' +
+      (rec ? '<div class="notice">' + ic('info') + '<div>KKTP sekolah untuk kelas ' + esc(tingkatDari(km[kid])) + ' semester ' + (semK === 'gasal' ? 'Gasal' : 'Genap') + ' adalah <b>' + rec.kktp + '</b>. Predikat: D &lt; ' + rec.kktp + ', C ' + rec.kktp + '-' + (rec.min - 1) + ', B ' + rec.min + '-' + rec.max + ', A ' + (rec.max + 1) + '-100. ' + (doc.baru ? 'Nilai ini dipakai sebagai KKTP awal.' : '') + ' <button type="button" class="btn sm soft" data-act="nlPakaiKktp" data-v="' + rec.kktp + '">Pakai KKTP sekolah</button></div></div>' : '') + '<label class="f" for="nlKktp">KKM / KKTP (nilai minimal tuntas)<input class="inp" type="number" id="nlKktp" min="0" max="100" step="0.1" value="' + esc(doc.kktp) + '" style="max-width:160px"></label><div><div class="small muted" style="margin-bottom:4px">Pratinjau warna nilai</div><div id="nlLegAtur">' + legendNilai(doc.kktp) + '</div></div></div>' +
+      '<div class="card stack"><div class="row between wrap" style="gap:8px"><h3>Deskripsi nilai</h3><button class="btn sm ghost" data-act="nlDeskReset">Kembalikan bawaan</button></div><p class="small muted">Teks ini muncul otomatis pada kolom Deskripsi di Input Nilai, CSV, dan PDF sesuai predikat nilai akhir siswa. Gunakan <b>{nama}</b> bila ingin menyebut nama siswa.</p>' +
+      ['A', 'B', 'C', 'D'].map(pr => '<label class="f" for="nlD' + pr + '"><span class="row" style="gap:8px;align-items:center"><span class="pred-b" style="background:hsl(' + predWarna(pr) + ' 78% 88%);color:hsl(' + predWarna(pr) + ' 70% 22%)">' + pr + '</span><span>' + esc(KKTP_DESK[pr]) + '</span></span><textarea class="inp nlDesk" id="nlD' + pr + '" data-p="' + pr + '" rows="2" maxlength="220">' + esc(doc.desk[pr]) + '</textarea></label>').join('') + '<div id="nlErr" class="err" hidden></div><button class="btn" data-act="nlSaveAtur">Simpan pengaturan</button></div>';
+    return { html, after: () => { bindPick(); const hit = () => { $('#nlTot').textContent = nlRead().reduce((a, k) => a + (Number(k.bobot) || 0), 0); }; $('#nlRows').addEventListener('input', hit); S.cache.nlHit = hit; hit(); $('#nlKktp').addEventListener('input', () => { $('#nlLegAtur').innerHTML = legendNilai(Number($('#nlKktp').value) || 75); }); } };
   }
-  const head = doc.komponen.map(k => '<th style="padding:6px;text-align:center;font-size:12px">' + esc(k.nama) + '<br><span class="muted">' + k.bobot + '%</span></th>').join('');
-  const rows = siswa.map((s, i) => { const sk = doc.skor[s.userId] || {}; return '<tr data-n="' + esc(s.userId) + '"><td class="tnum" style="padding:4px 6px">' + (i + 1) + '</td><td style="padding:4px 6px;min-width:130px">' + esc(s.nama) + '</td>' + doc.komponen.map(k => k.id === HADIR_ID ? '<td class="tnum" style="padding:3px;text-align:center;color:var(--muted)" title="Otomatis dari Absensi Kelas (' + doc.nSesi + ' pertemuan)">' + (doc.hadir[s.userId] == null ? '-' : nilaiFmt(doc.hadir[s.userId])) + '</td>' : '<td style="padding:3px"><input class="inp nlIn" data-k="' + esc(k.id) + '" inputmode="decimal" style="width:62px;min-height:36px;padding:4px 6px;text-align:center" value="' + (typeof sk[k.id] === 'number' ? nilaiFmt(sk[k.id]) : '') + '" aria-label="' + esc(k.nama + ' ' + s.nama) + '"></td>').join('') + '<td class="nlAkhir bold tnum" style="padding:4px 8px;text-align:center"></td><td class="nlSt" style="padding:4px 6px"></td></tr>'; }).join('');
+  const head = doc.komponen.map(k => '<th style="padding:6px;text-align:center;font-size:12px">' + esc(k.nama) + '<br><span class="muted">' + k.bobot + '%' + (k.tipe === 'ceklis' ? ' · ceklis' : '') + '</span></th>').join('');
+  const rows = siswa.map((s, i) => { const sk = doc.skor[s.userId] || {}; return '<tr data-n="' + esc(s.userId) + '" data-nm="' + esc(s.nama) + '"><td class="tnum" style="padding:4px 6px">' + (i + 1) + '</td><td style="padding:4px 6px;min-width:130px">' + esc(s.nama) + '</td>' + doc.komponen.map(k => k.id === HADIR_ID ? '<td class="tnum" style="padding:3px;text-align:center;color:var(--muted)" title="Otomatis dari Absensi Kelas (' + doc.nSesi + ' pertemuan)">' + (doc.hadir[s.userId] == null ? '-' : nilaiFmt(doc.hadir[s.userId])) + '</td>' : (k.tipe === 'ceklis' ? '<td style="padding:3px;text-align:center"><input type="checkbox" class="nlCk" data-k="' + esc(k.id) + '" style="width:24px;height:24px;accent-color:#2F6B4F"' + (sk[k.id] >= 100 ? ' checked' : '') + ' aria-label="' + esc(k.nama + ' ' + s.nama) + '"></td>' : '<td style="padding:3px"><input class="inp nlIn" data-k="' + esc(k.id) + '" inputmode="decimal" style="width:62px;min-height:36px;padding:4px 6px;text-align:center" value="' + (typeof sk[k.id] === 'number' ? nilaiFmt(sk[k.id]) : '') + '" aria-label="' + esc(k.nama + ' ' + s.nama) + '"></td>')).join('') + '<td class="nlAkhir bold tnum" style="padding:4px 8px;text-align:center"></td><td class="nlSt" style="padding:4px 6px"></td><td class="nlDs xs muted" style="padding:4px 6px;min-width:230px;line-height:1.35"></td></tr>'; }).join('');
   const html = pageHead(judul, mm[mid] + ' · ' + km[kid] + ' · KKTP ' + nilaiFmt(doc.kktp), '<div class="row wrap"><button class="btn sm soft" data-act="nlCsv">' + ic('download', 'sm') + ' CSV</button><button class="btn sm" data-act="nlPdf">' + ic('file', 'sm') + ' PDF</button></div>') + tabs + pick +
-    '<div class="card stack">' + (siswa.length ? '<div style="overflow:auto"><table style="border-collapse:collapse;width:100%"><thead><tr><th style="padding:6px">No</th><th style="padding:6px;text-align:left">Nama</th>' + head + '<th style="padding:6px">Akhir</th><th style="padding:6px">Status</th></tr></thead><tbody id="nlBody">' + rows + '</tbody></table></div><div class="small muted" id="nlSum"></div><div class="xs muted">Isi angka 0-100 (koma atau titik). Kolom Kehadiran Kelas terisi otomatis dari Absensi Kelas (' + doc.nSesi + ' pertemuan).</div><div id="nlErr" class="err" hidden></div><button class="btn" data-act="nlSave">Simpan nilai</button>' : emptyBox('Kelas ini belum memiliki siswa.', 'users')) + '</div>';
+    '<div class="card stack">' + (siswa.length ? legendNilai(doc.kktp) + '<div style="overflow:auto"><table style="border-collapse:collapse;width:100%"><thead><tr><th style="padding:6px">No</th><th style="padding:6px;text-align:left">Nama</th>' + head + '<th style="padding:6px">Akhir</th><th style="padding:6px">Status</th><th style="padding:6px;text-align:left">Deskripsi</th></tr></thead><tbody id="nlBody">' + rows + '</tbody></table></div><div class="small muted" id="nlSum"></div><div class="xs muted">Isi angka 0-100 (koma atau titik). Kolom bertanda ceklis cukup dicentang (centang = 100, tidak dicentang = 0 setelah siswa punya satu nilai lain). Kolom Kehadiran Kelas terisi otomatis dari Absensi Kelas (' + doc.nSesi + ' pertemuan).</div><div id="nlErr" class="err" hidden></div><button class="btn" data-act="nlSave">Simpan nilai</button>' : emptyBox('Kelas ini belum memiliki siswa.', 'users')) + '</div>';
   return { html, after: () => { bindPick(); $$('#nlBody tr').forEach(r => { r.addEventListener('input', () => nlHitung(r)); nlHitung(r); }); nlRekapSum(); } };
 }
-function nlSkorRow(r) { const o = {}; let bad = false; $$('.nlIn', r).forEach(i => { const t = i.value.trim().replace(',', '.'); i.style.borderColor = ''; if (t === '') return; const v = Number(t); if (!isFinite(v) || v < 0 || v > 100) { bad = true; i.style.borderColor = 'var(--bad)'; return; } o[i.dataset.k] = v; }); return { o, bad }; }
+function nlSkorRow(r) {
+  const o = {}; let bad = false;
+  $$('.nlIn', r).forEach(i => { const t = i.value.trim().replace(',', '.'); i.style.borderColor = ''; if (t === '') return; const v = Number(t); if (!isFinite(v) || v < 0 || v > 100) { bad = true; i.style.borderColor = 'var(--bad)'; return; } o[i.dataset.k] = v; });
+  const cks = $$('.nlCk', r); let ada = Object.keys(o).length > 0; cks.forEach(i => { if (i.checked) { o[i.dataset.k] = 100; ada = true; } }); if (ada) cks.forEach(i => { if (!i.checked) o[i.dataset.k] = 0; });
+  return { o, bad };
+}
 function nlHitung(r) {
-  const c = S.cache.nl, x = nlSkorRow(r), d = { komponen: c.doc.komponen, hadir: c.doc.hadir, skor: { [r.dataset.n]: x.o } }, a = nilaiAkhir(d, r.dataset.n), ak = $('.nlAkhir', r), st = $('.nlSt', r);
-  ak.textContent = a ? nilaiFmt(a.nilai) : '-'; ak.style.color = a && a.nilai < c.doc.kktp ? 'var(--bad)' : '';
-  st.innerHTML = !a ? '' : (a.nilai >= c.doc.kktp ? '<span class="pill p-Hadir"><i></i>Tuntas</span>' : '<span class="pill p-Alpha"><i></i>Belum</span>') + ' <b class="small" title="' + KKTP_DESK[predikatDari(a.nilai, c.doc.kktp, c.rec)] + '">' + predikatDari(a.nilai, c.doc.kktp, c.rec) + '</b>' + (a.lengkap ? '' : '<div class="xs muted">belum lengkap</div>');
+  const c = S.cache.nl, x = nlSkorRow(r), d = { komponen: c.doc.komponen, hadir: c.doc.hadir, skor: { [r.dataset.n]: x.o } }, a = nilaiAkhir(d, r.dataset.n), ak = $('.nlAkhir', r), st = $('.nlSt', r), ds = $('.nlDs', r), w = a ? warnaNilai(a.nilai, c.doc.kktp) : null, pr = a ? predikatDari(a.nilai, c.doc.kktp, c.rec) : '';
+  ak.textContent = a ? nilaiFmt(a.nilai) : '-'; ak.style.background = w ? w.bg : ''; ak.style.color = w ? w.fg : ''; ak.style.borderRadius = '12px';
+  $$('.nlIn', r).forEach(i => { const t = i.value.trim().replace(',', '.'), v = Number(t), z = t !== '' && isFinite(v) ? warnaNilai(v, c.doc.kktp) : null; i.style.background = z ? z.bg : ''; i.style.color = z ? z.fg : ''; });
+  st.innerHTML = !a ? '' : (a.nilai >= c.doc.kktp ? '<span class="pill p-Hadir"><i></i>Tuntas</span>' : '<span class="pill p-Alpha"><i></i>Belum</span>') + ' <b class="small" title="' + KKTP_DESK[pr] + '">' + pr + '</b>' + (a.lengkap ? '' : '<div class="xs muted">belum lengkap</div>');
+  if (ds) ds.textContent = a ? deskNilai(c.doc, pr, r.dataset.nm) : '';
   r.dataset.a = a ? a.nilai : ''; nlRekapSum();
 }
 function nlRekapSum() { const el = $('#nlSum'), c = S.cache.nl; if (!el || !c) return; const vs = $$('#nlBody tr').map(r => r.dataset.a).filter(v => v !== '' && v != null).map(Number); el.textContent = vs.length ? vs.length + ' siswa bernilai · rata-rata ' + nilaiFmt(Math.round(vs.reduce((a, b) => a + b, 0) / vs.length * 10) / 10) + ' · tuntas ' + vs.filter(v => v >= c.doc.kktp).length + ' · belum tuntas ' + vs.filter(v => v < c.doc.kktp).length : 'Belum ada nilai.'; }
@@ -3657,12 +3719,14 @@ ACT.nlAdd = () => { const r = nlRead(); r.push({ id: 'n' + Math.random().toStrin
 ACT.nlDel = el => { const r = nlRead(); r.splice(Number(el.dataset.i), 1); S.cache.nlKom = r; $('#nlRows').innerHTML = nlEditorRows(r); S.cache.nlHit(); };
 ACT.nlSaveAtur = async () => {
   const c = S.cache.nl, err = $('#nlErr'); err.hidden = true;
-  const r = await run(async () => { await api('saveNilai', c.kid, c.mid, { komponen: nlRead(), kktp: $('#nlKktp').value, skor: c.doc.skor }); return true; }, { rethrow: false }); if (r) { toast('Pengaturan nilai tersimpan', 'ok'); reload(); }
+  const r = await run(async () => { await api('saveNilai', c.kid, c.mid, { komponen: nlRead(), kktp: $('#nlKktp').value, skor: c.doc.skor, desk: nlDeskRead() }); return true; }, { rethrow: false }); if (r) { toast('Pengaturan nilai tersimpan', 'ok'); reload(); }
 };
-ACT.nlCsv = () => { const c = S.cache.nl; downloadCSV('nilai-' + (c.km[c.kid] || '') + '-' + (c.mm[c.mid] || '') + '.csv', [['NIS', 'Nama'].concat(c.doc.komponen.map(k => k.nama + ' (' + k.bobot + '%)'), ['Nilai akhir', 'Status'])].concat(c.siswa.map(s => { const a = nilaiAkhir(c.doc, s.userId), sk = c.doc.skor[s.userId] || {}; return [s.username, s.nama].concat(c.doc.komponen.map(k => { const v = k.id === HADIR_ID ? c.doc.hadir[s.userId] : sk[k.id]; return v == null ? '' : v; }), [a ? a.nilai : '', a ? (a.nilai >= c.doc.kktp ? 'Tuntas' : 'Belum tuntas') : '']); }))); };
+ACT.nlDeskReset = () => { Object.keys(DESK_DEFAULT).forEach(p => { const t = $('#nlD' + p); if (t) t.value = DESK_DEFAULT[p]; }); toast('Deskripsi dikembalikan ke bawaan. Tekan Simpan pengaturan.', 'ok');
+};
+ACT.nlCsv = () => { const c = S.cache.nl; downloadCSV('nilai-' + (c.km[c.kid] || '') + '-' + (c.mm[c.mid] || '') + '.csv', [['NIS', 'Nama'].concat(c.doc.komponen.map(k => k.nama + ' (' + k.bobot + '%)'), ['Nilai akhir', 'Predikat', 'Status', 'Deskripsi'])].concat(c.siswa.map(s => { const a = nilaiAkhir(c.doc, s.userId), sk = c.doc.skor[s.userId] || {}, pr = a ? predikatDari(a.nilai, c.doc.kktp, c.rec) : ''; return [s.username, s.nama].concat(c.doc.komponen.map(k => { const v = k.id === HADIR_ID ? c.doc.hadir[s.userId] : sk[k.id]; return v == null ? '' : v; }), [a ? a.nilai : '', pr, a ? (a.nilai >= c.doc.kktp ? 'Tuntas' : 'Belum tuntas') : '', a ? deskNilai(c.doc, pr, s.nama) : '']); }))); };
 ACT.nlPdf = () => {
   const c = S.cache.nl;
-  cetakPdf('Daftar Nilai ' + c.mm[c.mid], '<div class="pg">' + tabelCetak(['No', 'NIS', 'Nama'].concat(c.doc.komponen.map(k => k.nama + ' (' + k.bobot + '%)'), ['Akhir', 'Ket.']), c.siswa.map((s, i) => { const a = nilaiAkhir(c.doc, s.userId), sk = c.doc.skor[s.userId] || {}; return [i + 1, s.username, s.nama].concat(c.doc.komponen.map(k => { const v = k.id === HADIR_ID ? c.doc.hadir[s.userId] : sk[k.id]; return v == null ? '-' : nilaiFmt(v); }), [a ? nilaiFmt(a.nilai) : '-', a ? (a.nilai >= c.doc.kktp ? 'Tuntas' : 'Belum') : '']); })) +
+  cetakPdf('Daftar Nilai ' + c.mm[c.mid], '<style>@page{size:A4 landscape}</style><div class="pg">' + tabelCetak(['No', 'NIS', 'Nama'].concat(c.doc.komponen.map(k => k.nama + ' (' + k.bobot + '%)'), ['Akhir', 'Pred.', 'Ket.', 'Deskripsi']), c.siswa.map((s, i) => { const a = nilaiAkhir(c.doc, s.userId), sk = c.doc.skor[s.userId] || {}, pr = a ? predikatDari(a.nilai, c.doc.kktp, c.rec) : ''; return [i + 1, s.username, s.nama].concat(c.doc.komponen.map(k => { const v = k.id === HADIR_ID ? c.doc.hadir[s.userId] : sk[k.id]; return skorTampil(k, v); }), [a ? nilaiFmt(a.nilai) : '-', a ? pr : '-', a ? (a.nilai >= c.doc.kktp ? 'Tuntas' : 'Belum') : '', a ? deskNilai(c.doc, pr, s.nama) : '']); })) +
     '<div class="sub" style="text-align:left;font-size:10px">KKM/KKTP: ' + nilaiFmt(c.doc.kktp) + '</div><div class="ttd"><div>Guru Mata Pelajaran<br><br><br><br><b><u>' + esc(S.user.role === 'admin' ? '.....................' : S.user.nama) + '</u></b></div></div></div>', 'Kelas ' + (c.km[c.kid] || '') + ' · ' + (c.mm[c.mid] || ''), { judulKop: 'Administrasi Guru' });
 };
 async function legerTab(judul, tabs, waliK, km, mm, pengampu) {
@@ -3675,8 +3739,8 @@ async function legerTab(judul, tabs, waliK, km, mm, pengampu) {
   S.cache.leger = { kid, cols, rows, km };
   const sel = '<div class="card flat"><label class="f" for="lgK">Kelas<select class="inp" id="lgK">' + kelasOpt(waliK, kid) + '</select></label></div>';
   const html = pageHead(judul, 'Leger ' + (km[kid] || '') + ' · nilai akhir per mata pelajaran', '<div class="row wrap"><button class="btn sm soft" data-act="lgCsv">' + ic('download', 'sm') + ' CSV</button><button class="btn sm" data-act="lgPdf">' + ic('file', 'sm') + ' PDF</button></div>') + tabs + sel +
-    '<div class="card">' + (cols.length && siswa.length ? '<div style="overflow:auto"><table style="border-collapse:collapse;width:100%;font-size:13px"><thead><tr><th style="padding:6px">No</th><th style="padding:6px;text-align:left">Nama</th>' + cols.map(c => '<th style="padding:6px;font-size:11px">' + esc(c.nama) + (c.doc ? '' : '<br><span class="muted">kosong</span>') + '</th>').join('') + '<th style="padding:6px">Jumlah</th><th style="padding:6px">Rata²</th><th style="padding:6px">Rank</th></tr></thead><tbody>' +
-      rows.map((r, i) => '<tr style="border-top:1px solid var(--line)"><td class="tnum" style="padding:5px">' + (i + 1) + '</td><td style="padding:5px;min-width:130px">' + esc(r.s.nama) + '</td>' + r.v.map((x, j) => '<td class="tnum" style="padding:5px;text-align:center;' + (x != null && cols[j].doc && x < cols[j].doc.kktp ? 'color:var(--bad);font-weight:700' : '') + '">' + nilaiFmt(x) + '</td>').join('') + '<td class="tnum bold" style="padding:5px;text-align:center">' + (r.rata == null ? '-' : nilaiFmt(r.jml)) + '</td><td class="tnum" style="padding:5px;text-align:center">' + nilaiFmt(r.rata) + '</td><td class="tnum" style="padding:5px;text-align:center">' + r.rank + '</td></tr>').join('') + '</tbody></table></div><div class="xs muted" style="margin-top:8px">Merah = di bawah KKM/KKTP mapel tersebut. Peringkat berdasarkan jumlah nilai akhir.</div>' : emptyBox(!cols.length ? 'Belum ada distribusi mata pelajaran untuk kelas ini.' : 'Kelas ini belum memiliki siswa.', 'chart')) + '</div>';
+    '<div class="card">' + (cols.length && siswa.length ? '<div class="xs muted" style="margin-bottom:6px">Warna sel: merah (rendah) \u2192 kuning \u2192 hijau (mencapai KKTP mapel tersebut).</div><div style="overflow:auto"><table style="border-collapse:collapse;width:100%;font-size:13px"><thead><tr><th style="padding:6px">No</th><th style="padding:6px;text-align:left">Nama</th>' + cols.map(c => '<th style="padding:6px;font-size:11px">' + esc(c.nama) + (c.doc ? '' : '<br><span class="muted">kosong</span>') + '</th>').join('') + '<th style="padding:6px">Jumlah</th><th style="padding:6px">Rata²</th><th style="padding:6px">Rank</th></tr></thead><tbody>' +
+      rows.map((r, i) => '<tr style="border-top:1px solid var(--line)"><td class="tnum" style="padding:5px">' + (i + 1) + '</td><td style="padding:5px;min-width:130px">' + esc(r.s.nama) + '</td>' + r.v.map((x, j) => '<td class="tnum" style="padding:5px;text-align:center;' + (x != null && cols[j].doc ? warnaCss(x, cols[j].doc.kktp) : '') + '">' + nilaiFmt(x) + '</td>').join('') + '<td class="tnum bold" style="padding:5px;text-align:center">' + (r.rata == null ? '-' : nilaiFmt(r.jml)) + '</td><td class="tnum" style="padding:5px;text-align:center">' + nilaiFmt(r.rata) + '</td><td class="tnum" style="padding:5px;text-align:center">' + r.rank + '</td></tr>').join('') + '</tbody></table></div><div class="xs muted" style="margin-top:8px">Merah = di bawah KKM/KKTP mapel tersebut. Peringkat berdasarkan jumlah nilai akhir.</div>' : emptyBox(!cols.length ? 'Belum ada distribusi mata pelajaran untuk kelas ini.' : 'Kelas ini belum memiliki siswa.', 'chart')) + '</div>';
   return { html, after: () => { $('#lgK').onchange = e => go(S.route, { tab: 'leger', lk: e.target.value }); } };
 }
 const lgMatrix = c => [['No', 'NIS', 'Nama'].concat(c.cols.map(x => x.nama), ['Jumlah', 'Rata-rata', 'Rank'])].concat(c.rows.map((r, i) => [i + 1, r.s.username, r.s.nama].concat(r.v.map(x => (x == null ? '-' : nilaiFmt(x))), [r.rata == null ? '-' : nilaiFmt(r.jml), nilaiFmt(r.rata), r.rank])));
@@ -3969,18 +4033,20 @@ function cetakSurat(z) {
 }
 
 /* ---- Surat panggilan & pernyataan (admin) ---- */
-async function suratPage(jenis) {
-  const D = await loadDisiplin('admin'); S.cache.dis = D;
+async function suratPage(jenis, mode) {
+  const adm = S.user.role === 'admin', D = await loadDisiplin(mode || 'admin'); S.cache.dis = D;
   const label = jenis === 'panggilan' ? 'Surat Panggilan Orang Tua' : 'Surat Pernyataan';
   const perlu = D.siswa.map(s => ({ s, tot: D.tot[s.userId] || 0 })).map(x => Object.assign(x, { b: suratButuh(x.tot, D.surat.filter(z => z.siswaId === x.s.userId), D.cfg).filter(b => b.jenis === jenis) })).filter(x => x.b.length).sort((a, b) => b.tot - a.tot);
   const riw = D.surat.filter(z => z.jenis === jenis);
   const html = pageHead(label, jenis === 'panggilan' ? 'Siswa yang poinnya telah mencapai tahap pemanggilan orang tua.' : 'Siswa yang poinnya telah mencapai batas surat pernyataan bermaterai.', '<button class="btn sm soft" data-act="suratManual" data-j="' + jenis + '">' + ic('plus', 'sm') + ' Buat manual</button>') +
     '<div class="card stack"><h3>Perlu dibuatkan surat (' + perlu.length + ')</h3>' + (perlu.length ? '<div class="list">' + perlu.map(x => '<div class="item"><div class="grow"><div class="ttl">' + esc(x.s.nama) + '</div><div class="sub">' + esc(D.km[x.s.kelasId] || '-') + ' · ' + x.tot + ' poin · ' + x.b.map(b => esc(b.label)).join('; ') + '</div></div><button class="btn sm" data-act="suratBuat" data-s="' + esc(x.s.userId) + '" data-j="' + jenis + '" data-ke="' + x.b[0].ke + '">Buat</button></div>').join('') + '</div>' : emptyBox('Tidak ada siswa yang perlu dibuatkan surat saat ini.', 'check')) + '</div>' +
-    '<div class="card stack"><h3>Riwayat surat (' + riw.length + ')</h3>' + (riw.length ? '<div class="list">' + riw.map(z => '<div class="item"><div class="grow"><div class="ttl">' + esc(z.siswaNama) + ' · ' + esc(z.kelasNama || '-') + '</div><div class="sub">' + (jenis === 'panggilan' ? 'Panggilan ke-' + z.ke + ' · ' : '') + esc(z.nomor || '-') + ' · ' + esc(fmtPendek(z.tglSurat)) + ' · ' + z.totalPoin + ' poin</div></div><div class="row" style="gap:6px"><button class="btn sm ghost" data-act="suratCetak" data-id="' + esc(z.id) + '">' + ic('file', 'sm') + ' Cetak</button><button class="btn sm danger" data-act="suratHapus" data-id="' + esc(z.id) + '" aria-label="Hapus">' + ic('trash', 'sm') + '</button></div></div>').join('') + '</div>' : emptyBox('Belum ada surat yang dibuat.', 'file')) + '</div>';
+    '<div class="card stack"><h3>Riwayat surat (' + riw.length + ')</h3>' + (riw.length ? '<div class="list">' + riw.map(z => '<div class="item"><div class="grow"><div class="ttl">' + esc(z.siswaNama) + ' · ' + esc(z.kelasNama || '-') + '</div><div class="sub">' + (jenis === 'panggilan' ? 'Panggilan ke-' + z.ke + ' · ' : '') + esc(z.nomor || '-') + ' · ' + esc(fmtPendek(z.tglSurat)) + ' · ' + z.totalPoin + ' poin</div></div><div class="row" style="gap:6px"><button class="btn sm ghost" data-act="suratCetak" data-id="' + esc(z.id) + '">' + ic('file', 'sm') + ' Cetak</button>' + (adm ? '<button class="btn sm danger" data-act="suratHapus" data-id="' + esc(z.id) + '" aria-label="Hapus">' + ic('trash', 'sm') + '</button>' : '') + '</div></div>').join('') + '</div>' : emptyBox('Belum ada surat yang dibuat.', 'file')) + '</div>';
   return { html };
 }
 VIEWS.a_panggilan = () => suratPage('panggilan');
 VIEWS.a_pernyataan = () => suratPage('pernyataan');
+VIEWS.g_panggilan = () => suratPage('panggilan', 'bk');
+VIEWS.g_pernyataan = () => suratPage('pernyataan', 'bk');
 ACT.suratManual = el => {
   const D = S.cache.dis, sw = D.siswa.slice().sort(byNama), j = el.dataset.j;
   const m = modal('<h3 style="font-size:17px;font-weight:700">Pilih siswa</h3><label class="f" for="smS">Siswa<select class="inp" id="smS">' + sw.map(s => '<option value="' + esc(s.userId) + '">' + esc(s.nama + ' · ' + (D.km[s.kelasId] || '-') + ' · ' + (D.tot[s.userId] || 0) + ' poin') + '</option>').join('') + '</select></label><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Batal</button><button class="btn" id="smOk">Lanjut</button></div>');
@@ -5212,7 +5278,7 @@ ACT.gFilter = el => go('a_guru', { f: { t: el.dataset.v, q: ($('#gQ') || {}).val
 ACT.guruForm = el => {
   const id = el.dataset.id, g = id ? (S.cache.gurus || []).find(x => x.userId === id) : null;
   const m = modal('<h3 style="font-size:17px;font-weight:700">' + (g ? 'Edit guru' : 'Tambah guru') + '</h3><div class="stack s8">' +
-    '<label class="f" for="gUser">Username<input class="inp" id="gUser" value="' + esc(g ? g.username : '') + '" autocapitalize="none" spellcheck="false"' + (g ? ' disabled' : '') + '></label>' + (g ? '' : '<div class="xs muted">Huruf kecil, angka, dan strip (-), 3-30 karakter. Tidak dapat diubah setelah dibuat.</div>') +
+    '<label class="f" for="gUser">Username<input class="inp" id="gUser" value="' + esc(g ? g.username : '') + '" autocapitalize="none" spellcheck="false"' + (g ? ' disabled' : '') + '></label>' + (g ? '' : '<div class="xs muted">Huruf kecil, angka, titik (.), @, garis bawah (_), dan strip (-), 3-64 karakter. Boleh berupa alamat email. Tidak dapat diubah setelah dibuat.</div>') +
     '<label class="f" for="gNama">Nama lengkap (beserta gelar)<input class="inp" id="gNama" value="' + esc(g ? g.nama : '') + '"></label>' +
     '<label class="f" for="gNip">NIP / NUPTK (opsional)<input class="inp" id="gNip" inputmode="numeric" value="' + esc(g ? g.nip : '') + '"></label>' +
     '<label class="f" for="gHP">Nomor HP<input class="inp" id="gHP" inputmode="tel" value="' + esc(g ? g.noHP : '') + '"></label>' +
@@ -5396,6 +5462,8 @@ ACT.more = () => {
 };
 ACT.install = async () => { const e = S.installEvt; if (!e) return; try { e.prompt(); await e.userChoice; } catch (x) { /* dibatalkan */ } S.installEvt = null; paintInstall(); };
 ACT.hideIos = () => { store.set('hideIosHint', '1'); paintInstall(); };
+ACT.pwaNanti = () => { pwaFlag.set(); const sh = $('#pwaSheet'); if (sh) sh.remove(); };
+ACT.pwaPasang = async () => { pwaFlag.set(); const sh = $('#pwaSheet'); if (sh) sh.remove(); await ACT.install(); };
 ACT.foto = el => showFoto(el.dataset.id, el.dataset.title);
 ACT.theme = el => { applyTheme(el.dataset.v); try { localStorage.setItem('nerinTheme', el.dataset.v); } catch (e) { /* abaikan */ } $$('#thTabs button').forEach(b => b.classList.toggle('on', b === el)); };
 ACT.pickAvatar = () => { const f = $('#avFile'); if (f) f.click(); };
