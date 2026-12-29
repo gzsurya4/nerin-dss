@@ -239,7 +239,7 @@ Kunci API Gemini **tidak boleh** ada di HTML. Karena itu ada fungsi server kecil
    - `GEMINI_API_KEY` = kunci dari langkah 2
    - `FIREBASE_API_KEY` = `apiKey` pada `firebaseConfig`
    - `FIREBASE_PROJECT_ID` = `projectId` pada `firebaseConfig`
-   - opsional: `GEMINI_MODEL` (bawaan `gemini-2.5-flash`; ganti bila Google mengubah nama model), `MODUL_LIMIT_HARIAN` (1-40), `ALLOW_ORIGIN` (domain Anda).
+   - opsional: `GEMINI_MODEL` (bawaan `gemini-3.8-flash` dengan cadangan otomatis ke `gemini-3.6-flash` lalu `gemini-3.5-flash-lite`; `gemini-2.5-flash` sudah dihentikan Google; isi bila ingin memaksa satu model), `MODUL_LIMIT_HARIAN` (1-40), `ALLOW_ORIGIN` (domain Anda).
 4. Publikasikan ulang `firestore.rules` (koleksi `modulAjar` dan `modulKuota`), lalu deploy ulang di Vercel agar variabel berlaku.
 5. Bila aplikasi diakses dari domain lain (mis. Blogger), ubah `MODUL_API_URL` di bagian atas skrip `index.html` menjadi `https://NAMA-PROYEK.vercel.app/api/modul`, dan isi `ALLOW_ORIGIN` dengan domain tersebut.
 
@@ -276,3 +276,193 @@ Menu baru di sidebar guru (Modul Ajar): Kalender Pendidikan, Bahan Ajar, LKPD, R
 - **Perangkat Ajar:** menggabungkan dokumen tersimpan per mapel dan tingkat menjadi satu berkas (sampul, daftar isi, isi), cetak PDF atau Word.
 
 **Pemasangan:** ganti `api/modul.js`, publikasikan ulang `firestore.rules` (koleksi `settings/kalender`, jenis dokumen baru), lalu deploy. Belum diuji di emulator Firestore.
+
+## 6m. Tampilan, Kop Surat, dan Tanda Tangan Laporan
+
+**Sidebar dropdown.** Menu dikelompokkan per bagian (Absensi Siswa, Administrasi Kelas, Modul Ajar, dan seterusnya). Klik judul kelompok untuk membuka atau menutup. Kelompok yang berisi halaman aktif terbuka otomatis, dan pilihan terakhir diingat di browser.
+
+**Header dan latar.** Header kini berlatar solid sehingga tidak menimpa konten saat scroll. Panel konten mengikuti tinggi isi halaman, jadi tidak ada lagi konten yang keluar ke latar hijau.
+
+**Kop surat baru** (Pengaturan > Tampilan):
+- Format: logo kiri, empat baris tengah (Pemerintah Provinsi, Dinas, Cabang Dinas, nama sekolah besar), baris akreditasi dan NSS, website dan e-mail, alamat, lalu garis pemisah, dengan logo sekolah di kanan.
+- Kolom baru: Nama sekolah di kop, Akreditasi/NSS, Website & e-mail, dan **Logo kiri kop**.
+- **Logo Provinsi Jawa Barat tidak disertakan di aplikasi.** Unggah sendiri di kolom Logo kiri kop; kalau kosong, sisi kiri dibiarkan kosong.
+- Isi kop bawaan sudah memakai data SMAN 1 Ciwaringin dari contoh Anda. Pengaturan lama otomatis dimigrasi untuk baris kop dan alamat saja, jadi periksa kembali semua kolom setelah deploy.
+
+**Tanda tangan di setiap PDF.** Semua cetakan laporan diakhiri blok "Mengetahui, Kepala sekolah" di kiri dan nama kota, tanggal, jabatan pencetak (Administrator, Wali Kelas, atau Guru Mata Pelajaran), serta namanya di kanan. Nama dan NIP kepala sekolah diisi di Pengaturan > Tampilan. Pengecualian: Formulir Laporan Pelanggaran yang memiliki kolom tanda tangan sendiri, dan surat resmi yang memakai tanda tangan bawaannya.
+
+Tidak ada perubahan pada `firestore.rules` maupun `api/modul.js`.
+
+## 6n. Capaian Pembelajaran (CP)
+
+Menu baru **Capaian Pembelajaran** ada di bagian Modul Ajar, tepat di atas Generator Modul Ajar. Admin juga punya menu ini di Administrasi Kelas.
+
+- **Isi bawaan:** 17 mata pelajaran dari dokumen Anda (umum, ilmu alam dan sosial, serta pilihan), masing-masing dengan lingkup Fase E (kelas X) dan Fase F (kelas XI dan XII). Dokumen itu berupa ringkasan lingkup, bukan redaksi resmi per elemen, dan halaman memberi catatan itu. Redaksi resmi tetap dirujuk dari Keputusan Kepala BSKAP No. 046/H/KR/2025.
+- **Untuk guru:** cari mapel, tandai "Hanya mapel saya", salin teks, atau klik **Pakai di...** untuk membuka Generator Modul, ATP, KKTP, Prota, Bahan Ajar, LKPD, atau Bank Soal dengan mapel, fase, dan kolom CP sudah terisi.
+- **Tombol "Isi dari Capaian Pembelajaran"** muncul di setiap formulir yang punya kolom CP. Tombol mengisi kolom dari mapel dan fase yang dipilih. Teks itu ikut dikirim ke AI sebagai dasar penyusunan. Matematika Tingkat Lanjut Fase E memakai teks Matematika umum, sesuai catatan dokumen.
+- **Admin** dapat mengubah teks lewat tombol **Ubah**, atau mengembalikannya ke bawaan. Perubahan tersimpan di `settings/cp` dan berlaku untuk semua guru.
+
+**Pemasangan:** ganti `index.html`, lalu publikasikan ulang `firestore.rules` (aturan baru `settings/cp`: baca untuk admin dan sesi login, tulis hanya admin). Uji dulu di Rules Playground. `api/modul.js` tidak berubah.
+
+
+## 6o. Simpan Draft di Generator Modul Ajar
+
+Tab baru **Draft** ada di semua generator (Modul, ATP, KKTP, Prota, Bahan Ajar, LKPD, Bank Soal), di antara tab Buat dan tab Saya.
+
+- Tombol **Simpan draft** di samping tombol buat menyimpan seluruh isian formulir, tanpa memanggil AI. Mapel dan kelas wajib diisi agar draft mudah dikenali.
+- Di tab **Draft**, tekan **Lanjutkan** untuk memuat isian ke formulir, lalu buat dokumen kapan saja. Menekan Simpan draft lagi memperbarui draft yang sama.
+- Draft otomatis dihapus setelah dokumen berhasil dibuat. Draft tidak muncul di daftar "Saya" maupun di Perangkat Ajar.
+- Bila pembuatan gagal (misalnya server AI sibuk atau kode 429), pesan galat mengingatkan untuk menekan Simpan draft.
+- Draft memakai koleksi `modulAjar` yang sudah ada, jadi `firestore.rules` dan `api/modul.js` tidak perlu diubah.
+
+## 6p. Salin Prompt untuk AI Lain
+
+Di semua generator (Modul, ATP, KKTP, Prota, Promes, Bahan Ajar, LKPD, Rubrik, Bank Soal) ada tombol **Salin prompt untuk AI lain**, di samping Simpan draft. Tombol ini tidak memanggil AI aplikasi, jadi tidak memakai kuota Gemini sekolah.
+
+1. Isi formulir seperti biasa, lalu tekan tombol itu. Aplikasi menyusun satu prompt lengkap (peran, aturan format, data isian, dan tugas) dari isian yang sama.
+2. Tekan **Salin prompt**, lalu tempel di Gemini, Claude, Grok, atau ChatGPT di akun guru masing-masing. Tersedia pintasan ke keempatnya. Dokumen yang panjang (misalnya modul 4 bagian) digabung dalam satu prompt; bila balasan terpotong, ketik "lanjutkan".
+3. Opsional: tempel hasilnya di kolom langkah 2, lalu **Buka di editor**. Hasil bisa disunting, disimpan, dicetak PDF, atau diunduh Word. Pagar kode (```) dari AI lain dibersihkan otomatis. Untuk Promes, tabel materi dari AI lain diubah menjadi tabel pekan seperti biasa.
+4. Saat pembuatan di aplikasi gagal, pesan galat menyebut tombol ini sebagai pilihan.
+
+Catatan teknis: logika prompt disalin dari `api/modul.js` ke `index.html` (fungsi `susunPromptKlien`). Bila prompt di server diubah, ubah juga salinan di `index.html`. `firestore.rules` dan `api/modul.js` tidak berubah. Ingatkan guru agar tidak menempelkan data pribadi siswa ke AI luar.
+
+## 6q. Context Bar, Urutan Menu, dan Penautan Data Modul Ajar
+
+**Context Bar.** Di atas halaman Modul Ajar, Evaluasi Belajar, dan Kalender/CP admin tampil bar "Konteks aktif":
+- **Tahun ajaran** diambil dari Kalender Pendidikan (admin mengisinya di sana). Bila kosong, bar mengingatkan admin.
+- **Semester** otomatis mengikuti tanggal hari ini dan tanggal semester di Kalender. Bisa diganti manual.
+- **Mata pelajaran** dan **Fase** (khusus guru) berasal dari distribusi pengampu. Fase diturunkan dari kelas (X = E, XI dan XII = F).
+- Pilihan tersimpan per akun di browser. Semua formulir (ATP, Prota, Promes, KKTP, modul, dan seterusnya) dan menu Perangkat Ajar memakainya sebagai isian awal. Mengganti konteks juga memperbarui formulir yang sedang terbuka.
+
+**Urutan menu Modul Ajar** kini bernomor: 1 Capaian Pembelajaran, 2 ATP, 3 Kalender Pendidikan, 4 Prota, 5 Promes, 6 KKTP, 7 Generator Modul Ajar, 8 Bahan Ajar, 9 LKPD, 10 Rubrik Penilaian, 11 Bank Soal, 12 Perangkat Ajar.
+
+**Tarik data antar-dokumen.** Tombol Tarik muncul di formulir yang bergantung pada dokumen sebelumnya. Sumbernya adalah dokumen yang sudah disimpan di "Saya", dicocokkan dengan mapel dan fase pada formulir:
+- Prota: tarik TP dan JP dari ATP. KKTP: tarik TP dari ATP.
+- Generator Modul dan Bank Soal: tarik TP (beserta materi dan JP) dari ATP, serta kriteria dari KKTP. Pada modul, jumlah pertemuan disesuaikan dengan total JP.
+- Bahan Ajar dan LKPD: tarik dari Modul Ajar (topik dan tujuan) atau dari ATP.
+- Rubrik: tarik TP dan level KKTP.
+- Hasil tarikan masuk ke kolom baru "Tujuan pembelajaran dan KKTP terpilih" (maksimal 2.500 karakter), dikirim ke AI sebagai acuan utama, dan ikut tersalin dalam fitur Salin prompt.
+- Tarik membaca tabel Markdown dokumen sumber (kolom Tujuan Pembelajaran, Alokasi/JP, dan level KKTP). Dokumen yang sudah disunting hingga kolomnya berubah mungkin tidak terbaca.
+
+**Perangkat Ajar** kini diurutkan sesuai alur (ATP, Prota, Promes, KKTP, modul, bahan ajar, LKPD, rubrik, soal) dan memuat halaman Capaian Pembelajaran sesuai fase di bagian depan.
+
+**Belum dibuat:** Kalender Pendidikan masih satu dokumen untuk satu tahun ajaran, belum bisa menyimpan beberapa tahun ajaran sekaligus.
+
+**Pemasangan:** ganti `index.html` dan **`api/modul.js`** (ada kolom baru `tp`). `firestore.rules` tidak berubah.
+
+## 6r. Saklar Tahun Ajaran dan Semester, Arsip, dan Tarik Kembali
+
+**Periode aktif** disimpan di `settings/periode` dan dipakai Context Bar serta semua formulir Modul Ajar sebagai tahun ajaran dan semester. Bila belum pernah diatur, bawaannya dihitung dari tanggal hari ini (Juli sampai Desember = Ganjil).
+
+**Admin: menu Administrasi Kelas > Periode & Arsip**
+- Tombol **Ganti periode** membuka wizard: tahun ajaran baru (format 2026/2027), semester, catatan, dan pilihan data yang dikosongkan setelah diarsipkan.
+- Urutan kerja: baca data, simpan arsip, **periksa arsip (jumlah bagian dan jumlah data harus cocok)**, baru kosongkan data terpilih, terakhir ganti periode. Bila pemeriksaan gagal, tidak ada data yang dihapus dan periode tidak berubah.
+- Yang diarsipkan: dokumen Perangkat Ajar, jadwal mengajar, distribusi pengampu, nilai, absensi kelas dan jurnal, pelanggaran, izin, bimbingan, serta pengaturan (kalender, jadwal umum, KKTP).
+- Pilihan kosongkan (bawaan): Absensi Kelas dan Jurnal, serta skor nilai (bobot dan KKTP tetap). Opsional: dokumen Perangkat Ajar dan Jadwal Mengajar. Mengosongkan data butuh mengetik GANTI.
+- **Tidak ikut dikosongkan:** absensi harian siswa (selfie dan GPS), akun, kelas, mapel, distribusi pengampu, pelanggaran, izin, dan bimbingan. Absensi harian tidak masuk arsip karena datanya besar dan sudah bertanggal; rekapnya tetap bisa disaring berdasarkan tanggal.
+- Daftar arsip bisa dibuka per kategori dan dihapus. Setelah mengganti periode, perbarui tanggal semester di Kalender Pendidikan.
+
+**Guru: menu Administrasi Kelas > Arsip Periode.** Guru hanya melihat data miliknya sendiri. Tombol **Tarik** menyalin ke periode aktif:
+- Dokumen Perangkat Ajar menjadi dokumen baru di tab Saya.
+- Jadwal mengajar (ditolak bila bentrok atau bukan lagi pengampu).
+- Komponen, bobot, dan KKTP nilai (hanya bila nilai periode aktif untuk kelas dan mapel itu masih kosong, agar skor baru tidak tertimpa).
+- Admin dapat menarik distribusi pengampu dan memulihkan pengaturan kalender, jadwal umum, dan KKTP dari arsip.
+
+**Batasan:** arsip berupa snapshot yang hanya bisa dibaca; belum ada fitur mengaktifkan kembali periode lama. Arsip disimpan di Firestore dalam potongan maksimal 600 KB; sekolah dengan data absensi kelas sangat besar akan memakai banyak pembacaan saat mengarsipkan (kuota gratis 50.000 pembacaan per hari), jadi sebaiknya mengganti periode di luar jam sibuk. Hak "hanya bisa dibaca" ditegakkan oleh aplikasi, bukan aturan Firestore.
+
+**Pemasangan:** ganti `index.html` dan publikasikan ulang `firestore.rules` (aturan baru `settings/periode`, `arsipPeriode`, dan admin boleh menghapus `modulAjar`). Uji dulu di Rules Playground dan coba ganti periode dengan data kecil sebelum dipakai sungguhan.
+
+## 6s. Ikon menu sidebar unik
+
+- Setiap menu di sidebar kini punya ikon sendiri (admin 21 ikon, guru 22 ikon, tidak ada yang kembar dalam satu peran).
+- 25 ikon baru ditambahkan ke daftar `ICONS`; pemetaan menu ke ikon ada di `NAV_IC` (di atas `NAV_SISWA`). Untuk mengganti ikon sebuah menu, ubah nama ikonnya di `NAV_IC`.
+- Hanya `index.html` yang berubah. `firestore.rules` dan `api/modul.js` tidak berubah.
+
+## 6t. Tema "intelly" tahap 1 (mode terang)
+
+- Tahap 1 mencakup: latar krem, sidebar hitam berbentuk kapsul dengan item aktif berupa pil putih dan indikator pink, tombol dan tab aktif berwarna hitam, kartu bergaris tipis tanpa bayangan berat, Beranda berwarna pink pastel, chip konteks berbentuk pil, serta bar navigasi bawah di ponsel.
+- Mode gelap tidak diubah. Aturan tema ada di blok CSS terakhir (komentar "Tahap 1 tema 'intelly'"); hapus blok itu untuk kembali ke tema hijau.
+- Halaman login, tabel, dan kartu statistik belum disentuh (tahap berikutnya).
+- Hanya `index.html` yang berubah.
+
+## 6u. Tema "intelly" tahap 2 (palet hijau sage)
+
+- Warna Beranda dan hero memakai hijau sage (`#DCEBD3` ke `#C9E3DA`) dengan sorot kuning lembut, bukan pink. Indikator menu aktif hijau `#9CC46C`, avatar dan label berwarna peach, aksen kartu biru muda dan kuning mentega.
+- Kartu statistik kehadiran berwarna pastel: Hadir hijau, Terlambat kuning, Izin biru, Sakit peach, Alpha terakota muda, Belum beige.
+- Dashboard admin dan halaman Kehadiran Kelas (wali) kini punya grafik donut kehadiran dengan persentase di tengah. Fungsinya `donutKehadiran` di `index.html`.
+- Tabel berlatar beige dengan sudut membulat, login memakai latar krem-sage dan tombol hitam.
+- Mode gelap tidak diubah. Untuk kembali ke tema hijau lama, hapus dua blok CSS terakhir (komentar "Tahap 1" dan "Tahap 2").
+
+## 6v. Perbaikan tab, profil, perangkat ajar, hapus semua
+
+- **Tab aktif terbaca:** tab yang sedang dipilih (mis. "Buat ATP") kini hitam berteks putih; sebelumnya putih di atas putih.
+- **Profil:** nama dan foto di pojok kanan atas kini tombol yang membuka menu Profil.
+- **Perangkat Ajar:** tombol "Pilih semua" dan "Kosongkan pilihan" serta penghitung dokumen terpilih.
+- **Hapus semua (Data Master):** tombol ada di Data Kelas, Data Siswa, Data Guru, dan Mata Pelajaran. Wajib mengetik HAPUS. Data Siswa memakai filter kelas yang sedang dipilih. Kelas yang masih punya siswa dan mapel yang masih dipakai pengampu dilewati. Data Wali Kelas tidak punya tombol ini karena hanya berisi penugasan, bukan data.
+- Hanya `index.html` yang berubah.
+
+## 6w. Absen Harian Kelas
+
+- **Menu:** grup "Absen Harian Kelas" untuk **admin** dan **guru BK** (akun guru dengan centang BK), berisi Input Absen Harian, Laporan Absensi, dan Pengajuan Izin/Sakit.
+- **Input:** pilih tanggal dan kelas, ubah status tiap siswa (H/S/I/A), lalu simpan. Siswa dengan izin atau sakit yang sudah disetujui terisi otomatis. Satu dokumen per kelas per hari (`absenHarianKelas/{kelasId_tanggal}`).
+- **Laporan per hari:** daftar semua kelas dengan status Sudah isi / Belum isi (baris belum isi diberi warna), jumlah H/S/I/A, persentase hadir, pengisi, dan jam simpan. Bisa dicetak PDF dan diunduh CSV.
+- **Laporan per bulan:** ringkasan semua kelas (hari sekolah, terisi, belum diisi), atau pilih satu kelas untuk melihat rekap per siswa dan daftar tanggal yang belum diisi.
+- **Izin/Sakit:** verifikasi pengajuan siswa seperti menu admin, ditambah tombol "Catat izin/sakit" untuk izin yang dilaporkan sekretaris atau orang tua (langsung disetujui, tanpa lampiran).
+- **Integrasi absen manual:** bila Aktivasi Absen dimatikan (absen manual aktif), data ini menjadi status awal di Absensi Kelas guru mapel dan sumber utama rekap harian admin/wali kelas. Guru mapel tetap bisa mengubah status per jam pelajaran.
+- **Aturan Firestore (publikasikan ulang):** koleksi baru `absenHarianKelas` (baca admin dan guru, tulis admin dan BK); guru BK boleh membaca dan memutuskan pengajuan izin serta membaca lampirannya; admin dan BK boleh mencatat izin manual.
+- **Akun sekretaris:** belum ada. Saat ini sekretaris melapor ke admin/BK yang menginput. Opsi akun siswa khusus sekretaris dapat ditambahkan kemudian.
+
+## 6x. Akun Sekretaris Kelas (siswa)
+
+- **Menetapkan sekretaris:** admin membuka Data Siswa, klik Edit, lalu centang "Sekretaris kelas". Daftar siswa menandainya dengan "Sekretaris kelas". Satu kelas boleh punya lebih dari satu sekretaris (mis. sekretaris 1 dan 2). Sekretaris perlu keluar dan masuk lagi agar menunya muncul.
+- **Menu siswa:** sekretaris melihat menu "Absen Harian Kelas" (di "Lainnya" pada ponsel). Isinya form absen kelasnya sendiri, **hanya hari ini**. Koreksi hari lain dilakukan guru BK atau admin.
+- **Aturan Firestore (publikasikan ulang):** fungsi baru `isSekretaris()`. Sekretaris boleh membaca daftar teman sekelas (hanya kelasnya sendiri) dan membaca/menulis `absenHarianKelas` untuk kelasnya sendiri dengan tanggal hari ini (WIB, dicek server). Tidak ada akses ke laporan, izin, atau kelas lain. Dokumen siswa memuat `noHP`, sehingga secara teknis sekretaris dapat membaca nomor HP teman sekelas lewat aturan ini; hapus kolom itu dari data siswa bila tidak diinginkan.
+- Absen yang diisi sekretaris tampil di Laporan Absensi (admin/BK) dengan nama pengisi, dan tetap bisa diubah admin/BK.
+
+## 6y. OSIS: pencarian nama + tampilan sage terang
+
+- **Lapor pelanggaran (OSIS):** kolom NIS diganti pencarian nama. Ketik sebagian nama atau kelas (mis. "aisyah", "X-1"), saran siswa beserta kelasnya muncul. NIS juga masih bisa diketik. Kolom jenis pelanggaran juga berupa pencarian (kode, uraian, atau kelompok) dan menampilkan poinnya.
+- **Daftar pencarian siswa:** disimpan dalam satu dokumen `settings/direktoriSiswa` (hanya nama dan kelas, tanpa nomor HP). Terisi otomatis saat admin menambah, mengubah, menghapus, atau mengimpor siswa. **Untuk data siswa yang sudah ada, admin perlu menekan "Sinkronkan pencarian" di Data Siswa satu kali.** Sebelum itu, form OSIS memakai pencarian NIS seperti sebelumnya.
+- **Aturan Firestore (publikasikan ulang):** `settings/direktoriSiswa` dapat dibaca admin, guru, dan siswa pengurus OSIS; hanya admin yang boleh menulis.
+- **Tampilan:** sidebar dan bar bawah kini sage terang (`#E5EDDC`) dengan menu aktif hijau tua (`#2F6B4F`). Tombol utama, tab aktif, dan progress bar memakai hijau tua yang sama. Mode gelap tidak berubah. Untuk kembali ke sidebar hitam, hapus blok CSS terakhir berkomentar "Tahap 3".
+
+## 6z. Halaman login mengikuti sidebar (Tahap 4 tema)
+- Latar login kini gradien sage `#E5EDDC` ke krem, kartu login memakai hijau tua `#2F6B4F` untuk tab aktif dan tombol Masuk, serta kotak akun contoh bernuansa sage.
+- Hanya CSS (blok "Tahap 4" di akhir `<style>`); mode gelap tidak diubah. Untuk membatalkan, hapus blok itu.
+- Tidak ada perubahan `firestore.rules` atau `api/modul.js`.
+
+## 6aa. Catatan siswa di Jurnal, menu Kelompok, Denah Tempat Duduk
+**Perbaikan tombol:** tombol sekunder (biru muda/putih/merah muda) tidak lagi berubah menjadi hijau tua saat disentuh sehingga tulisannya tetap terbaca.
+
+**Jurnal Mengajar, Catatan siswa selama KBM** (di bawah Kegiatan pembelajaran):
+- Pilih jenis (kesan positif/negatif), centang satu atau beberapa siswa (ada pencarian nama), pilih template, dan/atau tulis catatan lain, lalu "Tambahkan catatan". Isian yang belum ditambahkan ikut tersimpan saat menekan Simpan.
+- Template ada di konstanta `CATATAN_POS` dan `CATATAN_NEG` dalam `index.html`; ubah di sana bila ingin menyesuaikan.
+- Maksimal 40 catatan per pertemuan. Catatan tampil di daftar jurnal (hijau/merah) dan ikut ke CSV dan PDF. Disimpan di dokumen `absensiKelas` (kolom `catatan`).
+
+**Kelompok** (guru, bagian Administrasi Kelas): tab Jumlah Anggota, Jumlah Kelompok, dan Reset. Siswa yang tidak hadir bisa dikeluarkan lewat "Siswa yang ikut". Pembagian acak dan seimbang (selisih antar kelompok maksimal 1 siswa), bisa diacak ulang, disimpan, dan dicetak PDF. Reset menghapus kelompok tersimpan. Koleksi: `kelompokKelas`.
+
+**Denah Tempat Duduk** (guru): atur baris (1-10), kursi per baris (1-10), dan lorong. Ketuk nama siswa lalu ketuk kursi. Ketuk siswa yang sudah duduk lalu ketuk kursi lain untuk memindah atau menukar. Ada Acak semua, Urut abjad, Kosongkan semua, Simpan, dan Cetak PDF. Koleksi: `denahKelas`. Kelompok dan denah bersifat per guru per kelas.
+
+**firestore.rules:** ada perubahan pada `absensiKelas` (kolom `catatan`) dan dua koleksi baru. **Publikasikan ulang `firestore.rules`** dan uji dulu di Rules Playground.
+
+## 6ab. Surat Pernyataan dan Surat Panggilan Ortu untuk guru BK
+- Akun guru BK kini punya dua submenu baru di grup **Catatan Kedisiplinan**: **Surat Pernyataan** dan **Surat Panggilan Ortu** (di bawah Laporan Pelanggaran). Grup ini sebelumnya bernama "Kedisiplinan" dan kini bernama sama dengan grup di akun admin.
+- Isinya sama dengan halaman admin: daftar siswa yang poinnya sudah mencapai tahap surat, tombol **Buat**, **Buat manual**, riwayat surat, dan **Cetak** (PDF dengan kop, nomor surat, kolom tanda tangan, dan tanda terima untuk surat panggilan).
+- Menghapus surat tetap hanya untuk admin, jadi tombol hapus tidak tampil di akun BK.
+- Tidak ada perubahan `firestore.rules` dan `api/modul.js`; aturan yang ada sudah mengizinkan guru BK membaca dan membuat dokumen `surat`. Cukup ganti `index.html`.
+
+## 6ac. Revisi 28/12/2026: Nilai & Leger, username guru, instal PWA, copyright
+**Nilai & Leger > Bobot & KKTP**
+- **Penilaian ceklis:** tiap komponen punya pilihan jenis **Angka** atau **Ceklis**. Pada Input Nilai komponen ceklis berupa kotak centang: dicentang = 100, tidak dicentang = 0. Nol dihitung setelah siswa itu punya minimal satu nilai lain, sehingga siswa yang belum dinilai sama sekali tetap kosong. Di PDF komponen ceklis tampil sebagai tanda centang atau silang. Komponen Kehadiran Kelas tetap otomatis.
+- **Deskripsi nilai:** admin/guru mengisi teks deskripsi untuk predikat A, B, C, dan D (ada teks bawaan; tombol "Kembalikan bawaan"). Teks muncul otomatis pada kolom Deskripsi di Input Nilai, CSV, dan PDF sesuai predikat nilai akhir siswa. `{nama}` diganti nama siswa. Disimpan di dokumen `nilai` (kolom `desk`).
+- **Warna nilai:** merah (rendah) menjadi kuning lalu hijau. Hijau mulai tepat di KKTP mapel; di bawah KKTP warnanya bergradasi dari merah, jingga, kuning, lalu hijau muda. Warna dipakai pada kolom angka, kolom Akhir, dan sel Leger. Ada bilah skala di atas tabel dan pratinjau di tab Bobot & KKTP. Warna belum ikut ke PDF.
+- **firestore.rules:** koleksi `nilai` kini menerima kolom `desk`. Publikasikan ulang `firestore.rules` dan uji dulu di Rules Playground.
+
+**Username guru** boleh memakai titik (.), @, garis bawah (_), dan strip (-), 3-64 karakter, diawali dan diakhiri huruf atau angka (contoh `budi.santoso@sman1cw.sch.id`). Berlaku di form Data Guru, impor guru, dan login. Siswa (NIS) tetap huruf kecil, angka, dan strip. Username lama tetap berlaku.
+
+**Instal sebagai aplikasi (PWA)**
+- File baru di akar repositori: `manifest.webmanifest`, `sw.js`, dan folder `icons/` (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`). `vercel.json` ikut diperbarui. Unggah semuanya ke GitHub dengan struktur yang sama; folder `icons` dibuat dengan "Add file > Create new file" lalu mengetik `icons/nama-file`, atau lewat unggah folder.
+- Saat pertama kali tautan dibuka, muncul kartu "Pasang Nerin Smartschool" dengan tombol Pasang dan Nanti (Chrome/Edge di Android dan komputer). Di iPhone/iPad kartu berisi petunjuk Bagikan > Tambah ke Layar Utama. Kartu hanya muncul sekali per perangkat, tidak muncul bila sudah terpasang atau halaman dibuka di dalam iframe (misalnya Blogger). Kartu "Pasang aplikasi" di halaman dalam tetap ada.
+- Instal hanya tersedia lewat HTTPS (alamat Vercel). Di mode preview (file lokal) service worker tidak aktif.
+
+**Halaman login:** di bawah kartu tampil "Copyright © gzsurya".
