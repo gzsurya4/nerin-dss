@@ -1,6 +1,6 @@
 /* Service worker Nerin Smartschool: syarat instal PWA + cadangan saat offline.
    Halaman selalu diambil dari jaringan lebih dulu agar pembaruan langsung terlihat. */
-const C = 'nerin-v1';
+const C = 'nerin-v2';
 const STATIS = ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => {
   self.skipWaiting();
