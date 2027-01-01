@@ -663,6 +663,37 @@ html,body{background:#fff!important}
 @keyframes pwaUp{from{opacity:0;transform:translate(-50%,16px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(max-width:520px){#absenRoot .pwa-sheet{flex-wrap:wrap}#absenRoot .pwa-sheet .pwa-btn{flex-direction:row;width:100%}#absenRoot .pwa-sheet .pwa-btn .btn{flex:1}}
 #absenRoot .login-copy{text-align:center;font-size:12px;color:#5E7565;margin-top:10px;letter-spacing:.02em}
+
+/* ===== Dasbor guru ===== */
+#absenRoot .sc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+#absenRoot .sc{display:flex;flex-direction:column;align-items:flex-start;gap:10px;text-align:left;border:1px solid var(--line);border-radius:20px;padding:12px;background:var(--surface);color:var(--ink);cursor:pointer;font:inherit;min-height:92px;transition:transform .15s,box-shadow .15s}
+#absenRoot .sc:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(30,60,45,.12)}
+#absenRoot .sc-i{width:38px;height:38px;border-radius:12px;display:grid;place-items:center}
+#absenRoot .sc-i svg{width:20px;height:20px}
+#absenRoot .sc-t{font-weight:600;font-size:13px;line-height:1.25}
+#absenRoot .sc0 .sc-i{background:#E3F0DC;color:#2F6B4F}#absenRoot .sc1 .sc-i{background:#FDEBD9;color:#B2611B}#absenRoot .sc2 .sc-i{background:#DFEBFA;color:#2B5FA8}#absenRoot .sc3 .sc-i{background:#F3E3F3;color:#8A3C8A}#absenRoot .sc4 .sc-i{background:#FBE4E4;color:#B23A3A}#absenRoot .sc5 .sc-i{background:#E0F1F1;color:#1F7A7A}
+#absenRoot .dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px;align-items:start}
+#absenRoot .cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+#absenRoot .cal-g em{font-style:normal;font-size:11px;font-weight:600;color:var(--muted);padding:2px 0}
+#absenRoot .cal-d{border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;border-radius:12px;padding:5px 0 3px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:38px}
+#absenRoot .cal-d:hover{background:var(--surface-2)}
+#absenRoot .cal-d i{display:flex;gap:2px;height:5px}
+#absenRoot .cal-d i b{width:5px;height:5px;border-radius:50%}
+#absenRoot .cal-d.off{color:var(--muted);opacity:.55}
+#absenRoot .cal-d.libur span{color:#C94B4B;font-weight:700}
+#absenRoot .cal-d.today{background:#2F6B4F;color:#fff;opacity:1}
+#absenRoot .cal-d.today span{color:#fff}
+#absenRoot .cal-d.sel:not(.today){box-shadow:inset 0 0 0 2px #2F6B4F}
+#absenRoot .cal-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+#absenRoot .cal-leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+#absenRoot .cal-det{background:var(--surface-2);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+#absenRoot .an-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+#absenRoot .an-c{border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+#absenRoot .an-n{min-width:54px;text-align:center;border-radius:14px;padding:6px 8px;font-weight:700;font-size:18px;background:var(--surface-2)}
+#absenRoot .an-b{display:grid;grid-template-columns:48px 1fr 44px;gap:8px;align-items:center;font-size:12px}
+#absenRoot .an-b>div{height:8px;border-radius:6px;background:var(--line);overflow:hidden}
+#absenRoot .an-b>div i{display:block;height:100%;border-radius:6px}
+#absenRoot .an-b b{text-align:right}
 </style>
 </head>
 <body style="margin:0">
@@ -1003,7 +1034,7 @@ function hadirMap(list) {
 }
 const BIDANG_BIMBINGAN = ['Akademik', 'Kehadiran', 'Sikap & Disiplin', 'Pribadi & Sosial', 'Lainnya'];
 function cekNilai(d) {
-  const kom = (d.komponen || []).map(k => Object.assign({ id: String(k.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 8), nama: String(k.nama || '').trim().slice(0, 30), bobot: Math.round(Number(k.bobot)) }, k.tipe === 'ceklis' && String(k.id) !== HADIR_ID ? { tipe: 'ceklis' } : {}, String(k.ket || '').trim() ? { ket: String(k.ket).trim().slice(0, 150) } : {}));
+  const kom = (d.komponen || []).map(k => Object.assign({ id: String(k.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 8), nama: String(k.nama || '').trim().slice(0, 30), bobot: Math.round(Number(k.bobot)) }, k.tipe === 'ceklis' && String(k.id) !== HADIR_ID ? { tipe: 'ceklis' } : {}, String(k.ket || '').trim() ? { ket: String(k.ket).trim().slice(0, 150) } : {}, validDate(k.tgl) && String(k.id) !== HADIR_ID ? { tgl: k.tgl } : {}));
   if (!kom.length || kom.length > 12) throw new Error('Komponen nilai minimal 1 dan maksimal 12.');
   if (!kom.some(k => k.id === HADIR_ID)) throw new Error('Komponen "Kehadiran Kelas" wajib ada.'); kom.forEach(k => { if (k.id === HADIR_ID) k.nama = HADIR_NAMA; });
   const ids = {}; kom.forEach((k, i) => { if (!k.id || ids[k.id]) k.id = 'k' + (i + 1) + Math.random().toString(36).slice(2, 4); ids[k.id] = 1; if (!k.nama) throw new Error('Nama komponen baris ' + (i + 1) + ' wajib diisi.'); if (!(k.bobot >= 1 && k.bobot <= 100)) throw new Error('Bobot "' + k.nama + '" harus 1-100.'); });
@@ -1011,8 +1042,7 @@ function cekNilai(d) {
   const kktp = Number(d.kktp); if (!(kktp >= 0 && kktp <= 100)) throw new Error('KKM/KKTP harus antara 0 dan 100.');
   const skor = {}, nis = Object.keys(d.skor || {}); if (nis.length > 80) throw new Error('Maksimal 80 siswa per kelas.');
   nis.forEach(n => { const o = {}; kom.forEach(k => { const v = (d.skor[n] || {})[k.id]; if (typeof v === 'number' && v >= 0 && v <= 100) o[k.id] = Math.round(v * 100) / 100; }); if (Object.keys(o).length) skor[n] = o; });
-  const desk = {}; ['A', 'B', 'C', 'D'].forEach(p => { const t = String((d.desk || {})[p] == null ? DESK_DEFAULT[p] : d.desk[p]).trim().slice(0, 220); desk[p] = t; });
-  return { komponen: kom, kktp: Math.round(kktp * 10) / 10, skor, desk };
+  return { komponen: kom, kktp: Math.round(kktp * 10) / 10, skor };
 }
 function nilaiAkhir(doc, nis) {
   const s = (doc.skor || {})[nis] || {}; let sum = 0, bw = 0, n = 0;
@@ -1674,7 +1704,7 @@ const MockDB = (() => {
     async getNilai(kid, mid) {
       needStaff(); const me = S.user, pg = pengampu.find(p => p.id === kid + '_' + mid), id = kid + '_' + mid, ada = nilaiDocs[id];
       const wali = (me.kelasIds || []).indexOf(kid) > -1; if (!(me.role === 'admin' || wali || (pg && pg.guruId === me.userId))) throw new Error('Anda bukan pengampu mapel ini.');
-      return ada ? JSON.parse(JSON.stringify(ada)) : { kelasId: kid, mapelId: mid, guruId: pg ? pg.guruId : '', komponen: JSON.parse(JSON.stringify(DEFAULT_KOMPONEN)), kktp: 75, skor: {}, desk: Object.assign({}, DESK_DEFAULT), baru: true };
+      return ada ? JSON.parse(JSON.stringify(ada)) : { kelasId: kid, mapelId: mid, guruId: pg ? pg.guruId : '', komponen: JSON.parse(JSON.stringify(DEFAULT_KOMPONEN)), kktp: 75, skor: {}, baru: true };
     },
     async saveNilai(kid, mid, d) {
       needStaff(); const me = S.user, pg = pengampu.find(p => p.id === kid + '_' + mid); if (!pg) throw new Error('Mapel ini belum didistribusikan untuk kelas tersebut.');
@@ -2228,14 +2258,14 @@ async function buildFireDB() {
     },
     async getNilai(kid, mid) {
       const s = await getDoc(D('nilai', kid + '_' + mid));
-      if (s.exists()) { const x = s.data(); return { kelasId: kid, mapelId: mid, guruId: x.guruId, komponen: x.komponen || [], kktp: x.kktp, skor: x.skor || {}, desk: Object.assign({}, DESK_DEFAULT, x.desk || {}) }; }
+      if (s.exists()) { const x = s.data(); return { kelasId: kid, mapelId: mid, guruId: x.guruId, komponen: x.komponen || [], kktp: x.kktp, skor: x.skor || {} }; }
       const pg = await getDoc(D('pengampu', kid + '_' + mid));
-      return { kelasId: kid, mapelId: mid, guruId: pg.exists() ? pg.data().guruId : '', komponen: JSON.parse(JSON.stringify(DEFAULT_KOMPONEN)), kktp: 75, skor: {}, desk: Object.assign({}, DESK_DEFAULT), baru: true };
+      return { kelasId: kid, mapelId: mid, guruId: pg.exists() ? pg.data().guruId : '', komponen: JSON.parse(JSON.stringify(DEFAULT_KOMPONEN)), kktp: 75, skor: {}, baru: true };
     },
     async saveNilai(kid, mid, d) {
       const pg = await getDoc(D('pengampu', kid + '_' + mid)); if (!pg.exists()) throw new Error('Mapel ini belum didistribusikan untuk kelas tersebut.');
       if (S.user.role !== 'admin' && pg.data().guruId !== S.user.userId) throw new Error('Anda bukan pengampu mapel ini pada kelas tersebut.');
-      const v = cekNilai(d); await setDoc(D('nilai', kid + '_' + mid), { kelasId: kid, mapelId: mid, guruId: pg.data().guruId, komponen: v.komponen, kktp: v.kktp, skor: v.skor, desk: v.desk, updatedAt: serverTimestamp() }); log('SIMPAN_NILAI', kid + '_' + mid);
+      const v = cekNilai(d); await setDoc(D('nilai', kid + '_' + mid), { kelasId: kid, mapelId: mid, guruId: pg.data().guruId, komponen: v.komponen, kktp: v.kktp, skor: v.skor, updatedAt: serverTimestamp() }); log('SIMPAN_NILAI', kid + '_' + mid);
     },
     async nilaiKelas(kid) { return (await rows(query(C('nilai'), where('kelasId', '==', kid)))).map(x => ({ kelasId: x.kelasId, mapelId: x.mapelId, guruId: x.guruId, komponen: x.komponen || [], kktp: x.kktp, skor: x.skor || {} })); },
     async listBimbingan(f) {
@@ -3657,17 +3687,16 @@ ACT.dnPdf = () => {
 /* ============================ TAHAP 2: NILAI & LEGER ============================ */
 const nilaiFmt = n => (n == null ? '-' : String(n).replace('.', ','));
 function nlEditorRows(kom) {
-  return kom.map((k, i) => { const w = k.id === HADIR_ID; return '<div class="item nlr" data-id="' + esc(k.id) + '" style="gap:8px;flex-wrap:wrap"><input class="inp nlNama grow" maxlength="30" value="' + esc(k.nama) + '" aria-label="Nama komponen"' + (w ? ' disabled' : '') + '>' + (w ? '' : '<select class="inp nlTipe" style="width:112px" aria-label="Jenis penilaian"><option value="skor"' + (k.tipe === 'ceklis' ? '' : ' selected') + '>Angka</option><option value="ceklis"' + (k.tipe === 'ceklis' ? ' selected' : '') + '>Ceklis</option></select>') + '<input class="inp nlBobot" type="number" min="1" max="100" style="width:84px" value="' + esc(k.bobot) + '" aria-label="Bobot (%)"><span class="small muted">%</span>' + (w ? '<span class="tag" title="Otomatis dari Absensi Kelas">otomatis</span>' : '<button class="btn sm danger" data-act="nlDel" data-i="' + i + '" aria-label="Hapus komponen">' + ic('trash', 'sm') + '</button>') + '<input class="inp nlKet" maxlength="150" style="flex:1 1 100%;min-height:36px;font-size:13px" value="' + esc(k.ket || '') + '" placeholder="Keterangan (opsional), mis. Tugas 1: rangkuman Bab 2, dikumpulkan Senin" aria-label="Keterangan komponen"></div>'; }).join('');
+  return kom.map((k, i) => { const w = k.id === HADIR_ID; return '<div class="item nlr" data-id="' + esc(k.id) + '" style="gap:8px;flex-wrap:wrap"><input class="inp nlNama grow" maxlength="30" value="' + esc(k.nama) + '" aria-label="Nama komponen"' + (w ? ' disabled' : '') + '>' + (w ? '' : '<select class="inp nlTipe" style="width:112px" aria-label="Jenis penilaian"><option value="skor"' + (k.tipe === 'ceklis' ? '' : ' selected') + '>Angka</option><option value="ceklis"' + (k.tipe === 'ceklis' ? ' selected' : '') + '>Ceklis</option></select>') + '<input class="inp nlBobot" type="number" min="1" max="100" style="width:84px" value="' + esc(k.bobot) + '" aria-label="Bobot (%)"><span class="small muted">%</span>' + (w ? '<span class="tag" title="Otomatis dari Absensi Kelas">otomatis</span>' : '<button class="btn sm danger" data-act="nlDel" data-i="' + i + '" aria-label="Hapus komponen">' + ic('trash', 'sm') + '</button>') + (w ? '' : '<input class="inp nlTgl" type="date" style="width:150px;min-height:36px;font-size:13px" value="' + esc(k.tgl || '') + '" aria-label="Tanggal penilaian" title="Tanggal penilaian/tugas dibuat">') + '<input class="inp nlKet" maxlength="150" style="flex:1 1 200px;min-height:36px;font-size:13px" value="' + esc(k.ket || '') + '" placeholder="Keterangan (opsional), mis. Tugas 1: rangkuman Bab 2, dikumpulkan Senin" aria-label="Keterangan komponen"></div>'; }).join('');
 }
-function ketLegend(kom) { const a = (kom || []).filter(k => k.ket); return a.length ? '<div class="notice" style="margin:6px 0">' + ic('info') + '<div class="small"><b>Keterangan komponen</b><br>' + a.map(k => '<b>' + esc(k.nama) + '</b>: ' + esc(k.ket)).join('<br>') + '</div></div>' : ''; }
-const nlRead = () => $$('.nlr').map(r => { const t = r.querySelector('.nlTipe'); return { id: r.dataset.id, nama: r.querySelector('.nlNama').value, bobot: r.querySelector('.nlBobot').value, tipe: t && t.value === 'ceklis' ? 'ceklis' : 'skor', ket: r.querySelector('.nlKet').value }; });
-const nlDeskRead = () => { const o = {}; $$('.nlDesk').forEach(t => { o[t.dataset.p] = t.value; }); return o; };
+function ketLegend(kom) { const a = (kom || []).filter(k => k.ket); return a.length ? '<div class="notice" style="margin:6px 0">' + ic('info') + '<div class="small"><b>Keterangan penilaian</b><br>' + a.map(k => '<b>' + esc(k.nama) + '</b>' + (k.tgl ? ' (' + fmtPendek(k.tgl) + ')' : '') + ': ' + esc(k.ket)).join('<br>') + '</div></div>' : ''; }
+const nlRead = () => $$('.nlr').map(r => { const t = r.querySelector('.nlTipe'); return { id: r.dataset.id, nama: r.querySelector('.nlNama').value, bobot: r.querySelector('.nlBobot').value, tipe: t && t.value === 'ceklis' ? 'ceklis' : 'skor', ket: r.querySelector('.nlKet').value, tgl: (r.querySelector('.nlTgl') || {}).value || '' }; });
 async function nilaiPage(admin) {
   const u = S.user, [kelas, mapel, pengampu] = await Promise.all([api('listKelas'), api('listMapel'), api('listPengampu')]);
   kelas.sort(byKelasNama); const km = {}, mm = {}; kelas.forEach(k => { km[k.kelasId] = k.namaKelas; }); mapel.forEach(m => { mm[m.mapelId] = m.nama; });
   const opts = pengampu.filter(p => (admin || p.guruId === u.userId) && km[p.kelasId] && mm[p.mapelId]).sort((a, b) => km[a.kelasId].localeCompare(km[b.kelasId], undefined, { numeric: true }) || mm[a.mapelId].localeCompare(mm[b.mapelId]));
   const waliK = admin ? kelas : kelas.filter(k => (u.kelasIds || []).indexOf(k.kelasId) > -1), defs = [];
-  if (opts.length) defs.push(['input', 'Input Nilai'], ['atur', 'Bobot & KKTP']); if (waliK.length) defs.push(['leger', 'Leger Kelas']);
+  if (opts.length) defs.push(['input', 'Input Nilai'], ['atur', 'Tambah Penilaian']); if (waliK.length) defs.push(['leger', 'Leger Kelas']);
   const judul = 'Nilai & Leger';
   if (!defs.length) return { html: pageHead(judul) + '<div class="card">' + emptyBox('Anda belum ditetapkan sebagai pengampu mapel atau wali kelas. Admin mengatur ini di Mata Pelajaran > Distribusi & Pengampu.', 'chart') + '</div>' };
   const tab = defs.some(t => t[0] === S.params.tab) ? S.params.tab : (admin && waliK.length ? 'leger' : defs[0][0]);
@@ -3678,20 +3707,19 @@ async function nilaiPage(admin) {
   const [doc, siswaRaw, sesiK] = await Promise.all([api('getNilai', kid, mid), api('listSiswa', kid), api('listSesi', { kelasId: kid, mapelId: mid })]), siswa = siswaRaw.sort(byNama), eh = ensureHadir(doc.komponen);
   doc.komponen = eh.komponen; doc.hadir = hadirMap(sesiK); doc.hadirBaru = eh.baru; doc.nSesi = sesiK.length;
   const kcfg = await api('getKktp'), semK = semSekarang(), rec = kktpRec(kcfg, km[kid], semK); if (doc.baru && rec) doc.kktp = rec.kktp;
-  doc.desk = Object.assign({}, DESK_DEFAULT, doc.desk || {}); S.cache.nl = { kid, mid, doc, siswa, km, mm, rec, semK }; S.cache.nlOpts = opts;
+  S.cache.nl = { kid, mid, doc, siswa, km, mm, rec, semK }; S.cache.nlOpts = opts;
   const bindPick = () => { $('#nlPick').onchange = e => go(S.route, { tab, km: e.target.value }); };
   if (tab === 'atur') {
     S.cache.nlKom = JSON.parse(JSON.stringify(doc.komponen));
-    const html = pageHead(judul, mm[mid] + ' · ' + km[kid]) + tabs + pick + '<div class="card stack"><h3>Komponen & bobot nilai</h3><p class="small muted">Nilai akhir = rata-rata tertimbang dari komponen yang sudah terisi. Total bobot harus 100%. <b>Kehadiran Kelas</b> wajib ada dan nilainya otomatis (persentase hadir dari Absensi Kelas); Anda hanya dapat mengubah bobotnya. Komponen lain bebas diubah. Pilih jenis <b>Ceklis</b> bila penilaiannya hanya selesai/belum (centang = 100, tidak dicentang = 0).</p>' + (doc.hadirBaru ? '<div class="notice warn">' + ic('info') + '<div>Komponen Kehadiran Kelas baru ditambahkan (bobot 10%) dan bobot lain disesuaikan. Tekan Simpan pengaturan untuk menetapkannya.</div></div>' : '') + '<div class="list" id="nlRows">' + nlEditorRows(S.cache.nlKom) + '</div><div class="row between"><b class="small">Total bobot: <span id="nlTot" class="tnum"></span>%</b><button class="btn sm soft" data-act="nlAdd">' + ic('plus', 'sm') + ' Tambah komponen</button></div>' +
+    const html = pageHead(judul, mm[mid] + ' · ' + km[kid]) + tabs + pick + '<div class="card stack"><h3>Daftar penilaian</h3><p class="small muted">Nilai akhir = rata-rata tertimbang dari komponen yang sudah terisi. Total bobot harus 100%. <b>Kehadiran Kelas</b> wajib ada dan nilainya otomatis (persentase hadir dari Absensi Kelas); Anda hanya dapat mengubah bobotnya. Tiap penilaian punya tanggal (otomatis hari ini saat ditambahkan) dan keterangan opsional. Komponen lain bebas diubah. Pilih jenis <b>Ceklis</b> bila penilaiannya hanya selesai/belum (centang = 100, tidak dicentang = 0).</p>' + (doc.hadirBaru ? '<div class="notice warn">' + ic('info') + '<div>Komponen Kehadiran Kelas baru ditambahkan (bobot 10%) dan bobot lain disesuaikan. Tekan Simpan pengaturan untuk menetapkannya.</div></div>' : '') + '<div class="list" id="nlRows">' + nlEditorRows(S.cache.nlKom) + '</div><div class="row between"><b class="small">Total bobot: <span id="nlTot" class="tnum"></span>%</b><button class="btn sm soft" data-act="nlAdd">' + ic('plus', 'sm') + ' Tambah penilaian</button></div>' +
       (rec ? '<div class="notice">' + ic('info') + '<div>KKTP sekolah untuk kelas ' + esc(tingkatDari(km[kid])) + ' semester ' + (semK === 'gasal' ? 'Gasal' : 'Genap') + ' adalah <b>' + rec.kktp + '</b>. Predikat: D &lt; ' + rec.kktp + ', C ' + rec.kktp + '-' + (rec.min - 1) + ', B ' + rec.min + '-' + rec.max + ', A ' + (rec.max + 1) + '-100. ' + (doc.baru ? 'Nilai ini dipakai sebagai KKTP awal.' : '') + ' <button type="button" class="btn sm soft" data-act="nlPakaiKktp" data-v="' + rec.kktp + '">Pakai KKTP sekolah</button></div></div>' : '') + '<label class="f" for="nlKktp">KKM / KKTP (nilai minimal tuntas)<input class="inp" type="number" id="nlKktp" min="0" max="100" step="0.1" value="' + esc(doc.kktp) + '" style="max-width:160px"></label><div><div class="small muted" style="margin-bottom:4px">Pratinjau warna nilai</div><div id="nlLegAtur">' + legendNilai(doc.kktp) + '</div></div></div>' +
-      '<div class="card stack"><div class="row between wrap" style="gap:8px"><h3>Deskripsi nilai</h3><button class="btn sm ghost" data-act="nlDeskReset">Kembalikan bawaan</button></div><p class="small muted">Teks ini muncul otomatis pada kolom Deskripsi di Input Nilai, CSV, dan PDF sesuai predikat nilai akhir siswa. Gunakan <b>{nama}</b> bila ingin menyebut nama siswa.</p>' +
-      ['A', 'B', 'C', 'D'].map(pr => '<label class="f" for="nlD' + pr + '"><span class="row" style="gap:8px;align-items:center"><span class="pred-b" style="background:hsl(' + predWarna(pr) + ' 78% 88%);color:hsl(' + predWarna(pr) + ' 70% 22%)">' + pr + '</span><span>' + esc(KKTP_DESK[pr]) + '</span></span><textarea class="inp nlDesk" id="nlD' + pr + '" data-p="' + pr + '" rows="2" maxlength="220">' + esc(doc.desk[pr]) + '</textarea></label>').join('') + '<div id="nlErr" class="err" hidden></div><div class="row wrap" style="gap:8px"><button class="btn" data-act="nlSaveAtur">Simpan pengaturan</button>' + (opts.length > 1 ? '<button class="btn soft" data-act="nlSalin">' + ic('layers', 'sm') + ' Salin ke kelas lain</button>' : '') + '</div></div>';
+      '<div class="card stack"><div id="nlErr" class="err" hidden></div><div class="row wrap" style="gap:8px"><button class="btn" data-act="nlSaveAtur">Simpan pengaturan</button>' + (opts.length > 1 ? '<button class="btn soft" data-act="nlSalin">' + ic('layers', 'sm') + ' Salin ke kelas lain</button>' : '') + '</div></div>';
     return { html, after: () => { bindPick(); const hit = () => { $('#nlTot').textContent = nlRead().reduce((a, k) => a + (Number(k.bobot) || 0), 0); }; $('#nlRows').addEventListener('input', hit); S.cache.nlHit = hit; hit(); $('#nlKktp').addEventListener('input', () => { $('#nlLegAtur').innerHTML = legendNilai(Number($('#nlKktp').value) || 75); }); } };
   }
-  const head = doc.komponen.map(k => '<th style="padding:6px;text-align:center;font-size:12px"' + (k.ket ? ' title="' + esc(k.ket) + '"' : '') + '>' + esc(k.nama) + (k.ket ? ' <span class="xs" aria-hidden="true">\u24D8</span>' : '') + '<br><span class="muted">' + k.bobot + '%' + (k.tipe === 'ceklis' ? ' · ceklis' : '') + '</span></th>').join('');
-  const rows = siswa.map((s, i) => { const sk = doc.skor[s.userId] || {}; return '<tr data-n="' + esc(s.userId) + '" data-nm="' + esc(s.nama) + '"><td class="tnum" style="padding:4px 6px">' + (i + 1) + '</td><td style="padding:4px 6px;min-width:130px">' + esc(s.nama) + '</td>' + doc.komponen.map(k => k.id === HADIR_ID ? '<td class="tnum" style="padding:3px;text-align:center;color:var(--muted)" title="Otomatis dari Absensi Kelas (' + doc.nSesi + ' pertemuan)">' + (doc.hadir[s.userId] == null ? '-' : nilaiFmt(doc.hadir[s.userId])) + '</td>' : (k.tipe === 'ceklis' ? '<td style="padding:3px;text-align:center"><input type="checkbox" class="nlCk" data-k="' + esc(k.id) + '" style="width:24px;height:24px;accent-color:#2F6B4F"' + (sk[k.id] >= 100 ? ' checked' : '') + ' aria-label="' + esc(k.nama + ' ' + s.nama) + '"></td>' : '<td style="padding:3px"><input class="inp nlIn" data-k="' + esc(k.id) + '" inputmode="decimal" style="width:62px;min-height:36px;padding:4px 6px;text-align:center" value="' + (typeof sk[k.id] === 'number' ? nilaiFmt(sk[k.id]) : '') + '" aria-label="' + esc(k.nama + ' ' + s.nama) + '"></td>')).join('') + '<td class="nlAkhir bold tnum" style="padding:4px 8px;text-align:center"></td><td class="nlSt" style="padding:4px 6px"></td><td class="nlDs xs muted" style="padding:4px 6px;min-width:230px;line-height:1.35"></td></tr>'; }).join('');
+  const head = doc.komponen.map(k => '<th style="padding:6px;text-align:center;font-size:12px"' + (k.ket ? ' title="' + esc(k.ket) + '"' : '') + '>' + esc(k.nama) + (k.ket ? ' <span class="xs" aria-hidden="true">\u24D8</span>' : '') + '<br><span class="muted">' + k.bobot + '%' + (k.tipe === 'ceklis' ? ' · ceklis' : '') + '</span>' + (k.tgl ? '<br><span class="xs muted" style="font-weight:400">' + k.tgl.slice(8) + '/' + k.tgl.slice(5, 7) + '</span>' : '') + '</th>').join('');
+  const rows = siswa.map((s, i) => { const sk = doc.skor[s.userId] || {}; return '<tr data-n="' + esc(s.userId) + '" data-nm="' + esc(s.nama) + '"><td class="tnum" style="padding:4px 6px">' + (i + 1) + '</td><td style="padding:4px 6px;min-width:130px">' + esc(s.nama) + '</td>' + doc.komponen.map(k => k.id === HADIR_ID ? '<td class="tnum" style="padding:3px;text-align:center;color:var(--muted)" title="Otomatis dari Absensi Kelas (' + doc.nSesi + ' pertemuan)">' + (doc.hadir[s.userId] == null ? '-' : nilaiFmt(doc.hadir[s.userId])) + '</td>' : (k.tipe === 'ceklis' ? '<td style="padding:3px;text-align:center"><input type="checkbox" class="nlCk" data-k="' + esc(k.id) + '" style="width:24px;height:24px;accent-color:#2F6B4F"' + (sk[k.id] >= 100 ? ' checked' : '') + ' aria-label="' + esc(k.nama + ' ' + s.nama) + '"></td>' : '<td style="padding:3px"><input class="inp nlIn" data-k="' + esc(k.id) + '" inputmode="decimal" style="width:62px;min-height:36px;padding:4px 6px;text-align:center" value="' + (typeof sk[k.id] === 'number' ? nilaiFmt(sk[k.id]) : '') + '" aria-label="' + esc(k.nama + ' ' + s.nama) + '"></td>')).join('') + '<td class="nlAkhir bold tnum" style="padding:4px 8px;text-align:center"></td><td class="nlSt" style="padding:4px 6px"></td></tr>'; }).join('');
   const html = pageHead(judul, mm[mid] + ' · ' + km[kid] + ' · KKTP ' + nilaiFmt(doc.kktp), '<div class="row wrap"><button class="btn sm soft" data-act="nlCsv">' + ic('download', 'sm') + ' CSV</button><button class="btn sm" data-act="nlPdf">' + ic('file', 'sm') + ' PDF</button></div>') + tabs + pick +
-    '<div class="card stack">' + (siswa.length ? legendNilai(doc.kktp) + ketLegend(doc.komponen) + '<div style="overflow:auto"><table style="border-collapse:collapse;width:100%"><thead><tr><th style="padding:6px">No</th><th style="padding:6px;text-align:left">Nama</th>' + head + '<th style="padding:6px">Akhir</th><th style="padding:6px">Status</th><th style="padding:6px;text-align:left">Deskripsi</th></tr></thead><tbody id="nlBody">' + rows + '</tbody></table></div><div class="small muted" id="nlSum"></div><div class="xs muted">Isi angka 0-100 (koma atau titik). Kolom bertanda ceklis cukup dicentang (centang = 100, tidak dicentang = 0 setelah siswa punya satu nilai lain). Kolom Kehadiran Kelas terisi otomatis dari Absensi Kelas (' + doc.nSesi + ' pertemuan).</div><div id="nlErr" class="err" hidden></div><button class="btn" data-act="nlSave">Simpan nilai</button>' : emptyBox('Kelas ini belum memiliki siswa.', 'users')) + '</div>';
+    '<div class="card stack">' + (siswa.length ? legendNilai(doc.kktp) + ketLegend(doc.komponen) + '<div style="overflow:auto"><table style="border-collapse:collapse;width:100%"><thead><tr><th style="padding:6px">No</th><th style="padding:6px;text-align:left">Nama</th>' + head + '<th style="padding:6px">Akhir</th><th style="padding:6px">Status</th></tr></thead><tbody id="nlBody">' + rows + '</tbody></table></div><div class="small muted" id="nlSum"></div><div class="xs muted">Isi angka 0-100 (koma atau titik). Kolom bertanda ceklis cukup dicentang (centang = 100, tidak dicentang = 0 setelah siswa punya satu nilai lain). Kolom Kehadiran Kelas terisi otomatis dari Absensi Kelas (' + doc.nSesi + ' pertemuan).</div><div id="nlErr" class="err" hidden></div><button class="btn" data-act="nlSave">Simpan nilai</button>' : emptyBox('Kelas ini belum memiliki siswa.', 'users')) + '</div>';
   return { html, after: () => { bindPick(); $$('#nlBody tr').forEach(r => { r.addEventListener('input', () => nlHitung(r)); nlHitung(r); }); nlRekapSum(); } };
 }
 function nlSkorRow(r) {
@@ -3701,11 +3729,10 @@ function nlSkorRow(r) {
   return { o, bad };
 }
 function nlHitung(r) {
-  const c = S.cache.nl, x = nlSkorRow(r), d = { komponen: c.doc.komponen, hadir: c.doc.hadir, skor: { [r.dataset.n]: x.o } }, a = nilaiAkhir(d, r.dataset.n), ak = $('.nlAkhir', r), st = $('.nlSt', r), ds = $('.nlDs', r), w = a ? warnaNilai(a.nilai, c.doc.kktp) : null, pr = a ? predikatDari(a.nilai, c.doc.kktp, c.rec) : '';
+  const c = S.cache.nl, x = nlSkorRow(r), d = { komponen: c.doc.komponen, hadir: c.doc.hadir, skor: { [r.dataset.n]: x.o } }, a = nilaiAkhir(d, r.dataset.n), ak = $('.nlAkhir', r), st = $('.nlSt', r), w = a ? warnaNilai(a.nilai, c.doc.kktp) : null, pr = a ? predikatDari(a.nilai, c.doc.kktp, c.rec) : '';
   ak.textContent = a ? nilaiFmt(a.nilai) : '-'; ak.style.background = w ? w.bg : ''; ak.style.color = w ? w.fg : ''; ak.style.borderRadius = '12px';
   $$('.nlIn', r).forEach(i => { const t = i.value.trim().replace(',', '.'), v = Number(t), z = t !== '' && isFinite(v) ? warnaNilai(v, c.doc.kktp) : null; i.style.background = z ? z.bg : ''; i.style.color = z ? z.fg : ''; });
   st.innerHTML = !a ? '' : (a.nilai >= c.doc.kktp ? '<span class="pill p-Hadir"><i></i>Tuntas</span>' : '<span class="pill p-Alpha"><i></i>Belum</span>') + ' <b class="small" title="' + KKTP_DESK[pr] + '">' + pr + '</b>' + (a.lengkap ? '' : '<div class="xs muted">belum lengkap</div>');
-  if (ds) ds.textContent = a ? deskNilai(c.doc, pr, r.dataset.nm) : '';
   r.dataset.a = a ? a.nilai : ''; nlRekapSum();
 }
 function nlRekapSum() { const el = $('#nlSum'), c = S.cache.nl; if (!el || !c) return; const vs = $$('#nlBody tr').map(r => r.dataset.a).filter(v => v !== '' && v != null).map(Number); el.textContent = vs.length ? vs.length + ' siswa bernilai · rata-rata ' + nilaiFmt(Math.round(vs.reduce((a, b) => a + b, 0) / vs.length * 10) / 10) + ' · tuntas ' + vs.filter(v => v >= c.doc.kktp).length + ' · belum tuntas ' + vs.filter(v => v < c.doc.kktp).length : 'Belum ada nilai.'; }
@@ -3716,15 +3743,13 @@ ACT.nlSave = async () => {
   const err = $('#nlErr'); err.hidden = true; if (bad) { err.textContent = 'Ada nilai yang tidak valid (harus 0-100). Periksa kolom bertanda merah.'; err.hidden = false; return; }
   const r = await run(async () => { await api('saveNilai', c.kid, c.mid, { komponen: c.doc.komponen, kktp: c.doc.kktp, skor }); return true; }); if (r) { c.doc.skor = skor; toast('Nilai tersimpan', 'ok'); }
 };
-ACT.nlAdd = () => { const r = nlRead(); r.push({ id: 'n' + Math.random().toString(36).slice(2, 6), nama: '', bobot: 0 }); S.cache.nlKom = r; $('#nlRows').innerHTML = nlEditorRows(r); S.cache.nlHit(); };
+ACT.nlAdd = () => { const r = nlRead(); r.push({ id: 'n' + Math.random().toString(36).slice(2, 6), nama: '', bobot: 0, tgl: today() }); S.cache.nlKom = r; $('#nlRows').innerHTML = nlEditorRows(r); S.cache.nlHit(); };
 ACT.nlDel = el => { const r = nlRead(); r.splice(Number(el.dataset.i), 1); S.cache.nlKom = r; $('#nlRows').innerHTML = nlEditorRows(r); S.cache.nlHit(); };
 ACT.nlSaveAtur = async () => {
   const c = S.cache.nl, err = $('#nlErr'); err.hidden = true;
-  const r = await run(async () => { await api('saveNilai', c.kid, c.mid, { komponen: nlRead(), kktp: $('#nlKktp').value, skor: c.doc.skor, desk: nlDeskRead() }); return true; }, { rethrow: false }); if (r) { toast('Pengaturan nilai tersimpan', 'ok'); reload(); }
+  const r = await run(async () => { await api('saveNilai', c.kid, c.mid, { komponen: nlRead(), kktp: $('#nlKktp').value, skor: c.doc.skor }); return true; }, { rethrow: false }); if (r) { toast('Pengaturan nilai tersimpan', 'ok'); reload(); }
 };
-ACT.nlDeskReset = () => { Object.keys(DESK_DEFAULT).forEach(p => { const t = $('#nlD' + p); if (t) t.value = DESK_DEFAULT[p]; }); toast('Deskripsi dikembalikan ke bawaan. Tekan Simpan pengaturan.', 'ok');
-};
-ACT.nlCsv = () => { const c = S.cache.nl; downloadCSV('nilai-' + (c.km[c.kid] || '') + '-' + (c.mm[c.mid] || '') + '.csv', [['NIS', 'Nama'].concat(c.doc.komponen.map(k => k.nama + ' (' + k.bobot + '%)'), ['Nilai akhir', 'Predikat', 'Status', 'Deskripsi'])].concat(c.siswa.map(s => { const a = nilaiAkhir(c.doc, s.userId), sk = c.doc.skor[s.userId] || {}, pr = a ? predikatDari(a.nilai, c.doc.kktp, c.rec) : ''; return [s.username, s.nama].concat(c.doc.komponen.map(k => { const v = k.id === HADIR_ID ? c.doc.hadir[s.userId] : sk[k.id]; return v == null ? '' : v; }), [a ? a.nilai : '', pr, a ? (a.nilai >= c.doc.kktp ? 'Tuntas' : 'Belum tuntas') : '', a ? deskNilai(c.doc, pr, s.nama) : '']); }))); };
+ACT.nlCsv = () => { const c = S.cache.nl; downloadCSV('nilai-' + (c.km[c.kid] || '') + '-' + (c.mm[c.mid] || '') + '.csv', [['NIS', 'Nama'].concat(c.doc.komponen.map(k => k.nama + ' (' + k.bobot + '%)'), ['Nilai akhir', 'Predikat', 'Status'])].concat(c.siswa.map(s => { const a = nilaiAkhir(c.doc, s.userId), sk = c.doc.skor[s.userId] || {}, pr = a ? predikatDari(a.nilai, c.doc.kktp, c.rec) : ''; return [s.username, s.nama].concat(c.doc.komponen.map(k => { const v = k.id === HADIR_ID ? c.doc.hadir[s.userId] : sk[k.id]; return v == null ? '' : v; }), [a ? a.nilai : '', pr, a ? (a.nilai >= c.doc.kktp ? 'Tuntas' : 'Belum tuntas') : '']); }))); };
 function pilihKolomPdf(key, judul, kols, cb) {
   let off = []; try { off = JSON.parse(localStorage.getItem('nerin.pdfcol.' + key) || '[]') || []; } catch (e) { off = []; }
   const m = modal('<h3 style="font-size:17px;font-weight:700">' + esc(judul) + '</h3><p class="muted small" style="margin:6px 0 10px">Centang kolom yang ingin dicetak. Pilihan diingat di perangkat ini.</p><div class="row wrap" style="gap:6px;margin-bottom:8px"><button class="btn sm soft" data-a="all">Pilih semua</button><button class="btn sm ghost" data-a="none">Kosongkan</button></div><div class="stack s8" style="max-height:52vh;overflow:auto">' + kols.map(k => '<label class="row" style="gap:10px;align-items:center;cursor:pointer"><input type="checkbox" class="pkc" value="' + esc(k.id) + '" style="width:20px;height:20px;accent-color:#2F6B4F"' + (off.indexOf(k.id) > -1 ? '' : ' checked') + '><span>' + esc(k.label) + '</span></label>').join('') + '</div><div id="pkErr" class="err" hidden></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-close>Batal</button><button class="btn" id="pkOk">Cetak PDF</button></div>', { noFocus: true });
@@ -3738,7 +3763,7 @@ function pilihKolomPdf(key, judul, kols, cb) {
 }
 ACT.nlPdf = () => {
   const c = S.cache.nl, K = c.doc.komponen;
-  const kols = [{ id: 'no', label: 'No' }, { id: 'nis', label: 'NIS' }, { id: 'nama', label: 'Nama' }].concat(K.map(k => ({ id: 'k_' + k.id, label: k.nama + ' (' + k.bobot + '%)' })), [{ id: 'akhir', label: 'Nilai akhir' }, { id: 'pred', label: 'Predikat' }, { id: 'stat', label: 'Status (Tuntas/Belum)' }, { id: 'desk', label: 'Deskripsi nilai' }, { id: 'legend', label: 'Keterangan komponen (di bawah tabel)' }, { id: 'ttd', label: 'Tanda tangan guru' }]);
+  const kols = [{ id: 'no', label: 'No' }, { id: 'nis', label: 'NIS' }, { id: 'nama', label: 'Nama' }].concat(K.map(k => ({ id: 'k_' + k.id, label: k.nama + ' (' + k.bobot + '%)' })), [{ id: 'akhir', label: 'Nilai akhir' }, { id: 'pred', label: 'Predikat' }, { id: 'stat', label: 'Status (Tuntas/Belum)' }, { id: 'legend', label: 'Keterangan penilaian (di bawah tabel)' }, { id: 'ttd', label: 'Tanda tangan guru' }]);
   pilihKolomPdf('nilai', 'Kolom PDF Daftar Nilai', kols, on => {
     const H = [], R = c.siswa.map(() => []), has = id => on.indexOf(id) > -1;
     const add = (id, h, f) => { if (!has(id)) return; H.push(h); c.siswa.forEach((s, i) => R[i].push(f(s, i))); };
@@ -3746,22 +3771,22 @@ ACT.nlPdf = () => {
     add('no', 'No', (s, i) => i + 1); add('nis', 'NIS', s => s.username); add('nama', 'Nama', s => s.nama);
     K.forEach(k => add('k_' + k.id, k.nama + ' (' + k.bobot + '%)', s => { const sk = c.doc.skor[s.userId] || {}, v = k.id === HADIR_ID ? c.doc.hadir[s.userId] : sk[k.id]; return skorTampil(k, v); }));
     add('akhir', 'Akhir', s => { const x = calc(s); return x.a ? nilaiFmt(x.a.nilai) : '-'; }); add('pred', 'Pred.', s => { const x = calc(s); return x.a ? x.pr : '-'; });
-    add('stat', 'Ket.', s => { const x = calc(s); return x.a ? (x.a.nilai >= c.doc.kktp ? 'Tuntas' : 'Belum') : ''; }); add('desk', 'Deskripsi', s => { const x = calc(s); return x.a ? deskNilai(c.doc, x.pr, s.nama) : ''; });
+    add('stat', 'Ket.', s => { const x = calc(s); return x.a ? (x.a.nilai >= c.doc.kktp ? 'Tuntas' : 'Belum') : ''; });
     const ka = K.filter(k => k.ket && (has('k_' + k.id) || has('legend')));
-    const leg = has('legend') && ka.length ? '<div class="sub" style="text-align:left;font-size:10px"><b>Keterangan:</b> ' + ka.map(k => esc(k.nama) + ' = ' + esc(k.ket)).join('; ') + '</div>' : '';
+    const leg = has('legend') && ka.length ? '<div class="sub" style="text-align:left;font-size:10px"><b>Keterangan:</b> ' + ka.map(k => esc(k.nama) + (k.tgl ? ' (' + fmtPendek(k.tgl) + ')' : '') + ' = ' + esc(k.ket)).join('; ') + '</div>' : '';
     cetakPdf('Daftar Nilai ' + c.mm[c.mid], '<style>@page{size:A4 ' + (H.length > 7 ? 'landscape' : 'portrait') + '}</style><div class="pg">' + tabelCetak(H, R) + '<div class="sub" style="text-align:left;font-size:10px">KKM/KKTP: ' + nilaiFmt(c.doc.kktp) + '</div>' + leg + (has('ttd') ? '<div class="ttd"><div>Guru Mata Pelajaran<br><br><br><br><b><u>' + esc(S.user.role === 'admin' ? '.....................' : S.user.nama) + '</u></b></div></div>' : '') + '</div>', 'Kelas ' + (c.km[c.kid] || '') + ' · ' + (c.mm[c.mid] || ''), { judulKop: 'Administrasi Guru', tanpaTtd: !has('ttd') });
   });
 };
 ACT.nlSalin = () => {
   const c = S.cache.nl, opts = (S.cache.nlOpts || []).filter(p => !(p.kelasId === c.kid && p.mapelId === c.mid));
   if (!opts.length) { toast('Tidak ada kelas lain.', 'bad'); return; }
-  const m = modal('<h3 style="font-size:17px;font-weight:700">Salin komponen nilai ke kelas lain</h3><p class="muted small" style="margin:6px 0 10px">Yang disalin: daftar komponen (nama, bobot, jenis, keterangan) sesuai isi form saat ini. Nilai siswa tidak ikut disalin; nilai yang sudah ada di kelas tujuan dipertahankan untuk komponen yang namanya sama.</p><div class="row wrap" style="gap:6px;margin-bottom:8px"><button class="btn sm soft" data-a="all">Semua kelas</button><button class="btn sm soft" data-a="same">Mapel sama saja</button><button class="btn sm ghost" data-a="none">Kosongkan</button></div><div class="stack s8" style="max-height:44vh;overflow:auto">' + opts.map(p => '<label class="row" style="gap:10px;align-items:center;cursor:pointer"><input type="checkbox" class="slc" value="' + esc(p.kelasId + '|' + p.mapelId) + '" data-same="' + (p.mapelId === c.mid ? 1 : 0) + '" style="width:20px;height:20px;accent-color:#2F6B4F"><span>' + esc((c.km[p.kelasId] || p.kelasId) + ' · ' + (c.mm[p.mapelId] || p.mapelId)) + '</span></label>').join('') + '</div><label class="row" style="gap:10px;align-items:center;margin-top:10px;cursor:pointer"><input type="checkbox" id="slKktp" checked style="width:20px;height:20px;accent-color:#2F6B4F"><span class="small">Salin juga KKM/KKTP dan deskripsi nilai</span></label><div id="slErr" class="err" hidden></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-close>Batal</button><button class="btn" id="slOk">Salin</button></div>', { noFocus: true });
+  const m = modal('<h3 style="font-size:17px;font-weight:700">Salin komponen nilai ke kelas lain</h3><p class="muted small" style="margin:6px 0 10px">Yang disalin: daftar komponen (nama, bobot, jenis, keterangan) sesuai isi form saat ini. Nilai siswa tidak ikut disalin; nilai yang sudah ada di kelas tujuan dipertahankan untuk komponen yang namanya sama.</p><div class="row wrap" style="gap:6px;margin-bottom:8px"><button class="btn sm soft" data-a="all">Semua kelas</button><button class="btn sm soft" data-a="same">Mapel sama saja</button><button class="btn sm ghost" data-a="none">Kosongkan</button></div><div class="stack s8" style="max-height:44vh;overflow:auto">' + opts.map(p => '<label class="row" style="gap:10px;align-items:center;cursor:pointer"><input type="checkbox" class="slc" value="' + esc(p.kelasId + '|' + p.mapelId) + '" data-same="' + (p.mapelId === c.mid ? 1 : 0) + '" style="width:20px;height:20px;accent-color:#2F6B4F"><span>' + esc((c.km[p.kelasId] || p.kelasId) + ' · ' + (c.mm[p.mapelId] || p.mapelId)) + '</span></label>').join('') + '</div><label class="row" style="gap:10px;align-items:center;margin-top:10px;cursor:pointer"><input type="checkbox" id="slKktp" checked style="width:20px;height:20px;accent-color:#2F6B4F"><span class="small">Salin juga KKM/KKTP</span></label><div id="slErr" class="err" hidden></div><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-close>Batal</button><button class="btn" id="slOk">Salin</button></div>', { noFocus: true });
   m.el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => m.el.querySelectorAll('.slc').forEach(x => { x.checked = b.dataset.a === 'all' || (b.dataset.a === 'same' && x.dataset.same === '1'); }));
   m.$('#slOk').onclick = async () => {
     const t = Array.from(m.el.querySelectorAll('.slc')).filter(x => x.checked).map(x => x.value.split('|')), er = m.$('#slErr'); er.hidden = true;
     if (!t.length) { er.textContent = 'Pilih minimal satu kelas tujuan.'; er.hidden = false; return; }
-    const kom = nlRead(), kktp = $('#nlKktp').value, desk = nlDeskRead(), withK = m.$('#slKktp').checked;
-    try { cekNilai({ komponen: kom, kktp, skor: {}, desk }); } catch (e) { er.textContent = e.message; er.hidden = false; return; }
+    const kom = nlRead(), kktp = $('#nlKktp').value, withK = m.$('#slKktp').checked;
+    try { cekNilai({ komponen: kom, kktp, skor: {} }); } catch (e) { er.textContent = e.message; er.hidden = false; return; }
     const ok = await run(async () => {
       const docs = []; for (const [kid, mid] of t) docs.push(await api('getNilai', kid, mid));
       const ada = docs.filter(d => d && !d.baru && Object.keys(d.skor || {}).length).length;
@@ -3770,7 +3795,7 @@ ACT.nlSalin = () => {
       for (let i = 0; i < t.length; i++) {
         const d = docs[i] || {}, old = d.baru ? [] : (d.komponen || []), skor = {};
         Object.keys(d.skor || {}).forEach(nis => { const o = {}; old.forEach(ok => { const nk = kom.find(k => k.id === ok.id) || kom.find(k => String(k.nama).trim().toLowerCase() === String(ok.nama).trim().toLowerCase()); const v = d.skor[nis][ok.id]; if (nk && v != null) o[nk.id] = v; }); if (Object.keys(o).length) skor[nis] = o; });
-        await api('saveNilai', t[i][0], t[i][1], { komponen: kom, kktp: withK ? kktp : (d.baru ? kktp : d.kktp), skor, desk: withK ? desk : (d.desk || desk) }); n++;
+        await api('saveNilai', t[i][0], t[i][1], { komponen: kom, kktp: withK ? kktp : (d.baru ? kktp : d.kktp), skor }); n++;
       }
       return n;
     }, { rethrow: false });
@@ -4139,6 +4164,71 @@ VIEWS.s_disiplin = async () => {
 
 /* ============================ GURU: BERANDA ============================ */
 const byKelasNama = (a, b) => String(a.namaKelas).localeCompare(String(b.namaKelas), undefined, { numeric: true });
+/* ===== Dasbor guru: shortcut, analisis kelas, riwayat, kalender ===== */
+const DASH_DEF = ['g_absenkelas', 'g_nilai', 'g_jurnal', 'g_jadwal', 'g_kelompok', 'g_denah', 'g_modul', 'g_analisis'];
+const BLN_FULL = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const KAL_WARNA = { Libur: '#C94B4B', Ujian: '#E08A1E', Kegiatan: '#3A7BD5' };
+function dashShort(u) {
+  const items = navGuru(u).filter(n => n[0] !== '#' && n[0] !== 'g_dash' && n[0] !== 'profil'); let sel = null;
+  try { sel = JSON.parse(localStorage.getItem('nerin.dashsc.' + u.userId) || 'null'); } catch (e) { sel = null; }
+  if (!Array.isArray(sel)) { sel = DASH_DEF.slice(); if (isWaliU(u)) sel.push('w_dash'); if (isBKU(u)) sel.push('g_bk'); }
+  return { items, sel: items.filter(n => sel.indexOf(n[0]) > -1) };
+}
+const dashLabel = n => String(n[1]).replace(/^\d+\.\s*/, '');
+function dashShortHtml(u) {
+  const d = dashShort(u);
+  return '<div class="card stack"><div class="row between"><h3>Pintasan menu</h3><button class="btn sm ghost" data-act="dashScEdit">' + ic('sliders', 'sm') + ' Ubah</button></div>' +
+    (d.sel.length ? '<div class="sc-grid">' + d.sel.map((n, i) => '<button class="sc sc' + (i % 6) + '" data-act="nav" data-route="' + esc(n[0]) + '"><span class="sc-i">' + ic(navIc(n)) + '</span><span class="sc-t">' + esc(dashLabel(n)) + '</span></button>').join('') + '</div>' : '<div class="small muted">Belum ada pintasan. Tekan Ubah untuk memilih menu.</div>') + '</div>';
+}
+ACT.dashScEdit = () => {
+  const u = S.user, d = dashShort(u), on = d.sel.map(n => n[0]);
+  const m = modal('<h3 style="font-size:17px;font-weight:700">Pilih menu pintasan</h3><p class="muted small" style="margin:6px 0 10px">Menu yang dicentang tampil sebagai kartu di Beranda. Pilihan diingat di perangkat ini.</p><div class="stack s8" style="max-height:50vh;overflow:auto">' + d.items.map(n => '<label class="row" style="gap:10px;align-items:center;cursor:pointer"><input type="checkbox" class="dsc" value="' + esc(n[0]) + '" style="width:20px;height:20px;accent-color:#2F6B4F"' + (on.indexOf(n[0]) > -1 ? ' checked' : '') + '><span>' + esc(dashLabel(n)) + '</span></label>').join('') + '</div><div class="row" style="justify-content:flex-end;margin-top:12px;gap:8px"><button class="btn ghost" id="dscReset">Kembalikan bawaan</button><button class="btn" id="dscOk">Simpan</button></div>', { noFocus: true });
+  m.$('#dscReset').onclick = () => { try { localStorage.removeItem('nerin.dashsc.' + u.userId); } catch (e) { } m.close(); reload(); };
+  m.$('#dscOk').onclick = () => { const v = Array.from(m.el.querySelectorAll('.dsc')).filter(x => x.checked).map(x => x.value); try { localStorage.setItem('nerin.dashsc.' + u.userId, JSON.stringify(v)); } catch (e) { } m.close(); reload(); };
+};
+function dashCalHtml(c) {
+  const { kal, um, ym, t } = c, y = +ym.slice(0, 4), mo = +ym.slice(5, 7), first = kalUtc(ym + '-01'), off = (first.getUTCDay() + 6) % 7, nd = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const inSem = d => ['gasal', 'genap'].some(k => d >= kal.sem[k].mulai && d <= kal.sem[k].selesai), evOf = d => kal.events.filter(e => d >= e.mulai && d <= e.selesai);
+  let cells = ''; for (let i = 0; i < off; i++) cells += '<span class="cal-x"></span>';
+  for (let dd = 1; dd <= nd; dd++) {
+    const d = ym + '-' + String(dd).padStart(2, '0'), dow = kalUtc(d).getUTCDay(), ev = evOf(d), libur = ev.some(e => e.jenis === 'Libur'), jn = []; ev.forEach(e => { if (jn.indexOf(e.jenis) < 0) jn.push(e.jenis); });
+    const cls = ['cal-d']; if (d === t) cls.push('today'); if (d === c.sel) cls.push('sel'); if (um.hari.indexOf(dow) < 0 || !inSem(d)) cls.push('off'); if (libur) cls.push('libur');
+    cells += '<button class="' + cls.join(' ') + '" data-act="dashDay" data-d="' + d + '" aria-label="' + esc(fmtPendek(d)) + '"><span>' + dd + '</span><i>' + jn.map(j => '<b style="background:' + KAL_WARNA[j] + '"></b>').join('') + '</i></button>';
+  }
+  const sel = c.sel, evs = sel ? evOf(sel) : [], dw = sel ? kalUtc(sel).getUTCDay() : 0;
+  const stat = !sel ? '' : (!inSem(sel) ? 'Di luar semester' : um.hari.indexOf(dw) < 0 ? 'Bukan hari KBM' : evs.some(e => e.jenis === 'Libur') ? 'Libur' : 'Hari efektif KBM');
+  const det = sel ? '<div class="cal-det"><b>' + HARI[dw] + ', ' + esc(fmtPendek(sel)) + '</b> <span class="chip">' + stat + '</span>' + (evs.length ? evs.map(e => '<div class="small"><i class="cal-dot" style="background:' + KAL_WARNA[e.jenis] + '"></i>' + esc(e.nama) + ' <span class="muted">(' + esc(e.jenis) + (e.mulai === e.selesai ? '' : ', ' + e.mulai.slice(8) + '/' + e.mulai.slice(5, 7) + ' - ' + e.selesai.slice(8) + '/' + e.selesai.slice(5, 7)) + ')</span></div>').join('') : '<div class="small muted">Tidak ada libur atau kegiatan.</div>') + '</div>' : '';
+  const next = kal.events.filter(e => e.selesai >= t).slice(0, 4);
+  let semInfo = ''; const sm = ['gasal', 'genap'].find(k => t >= kal.sem[k].mulai && t <= kal.sem[k].selesai);
+  if (sm) { const h = kalenderHitung(kal, um.hari, sm), w = h.weeks.find(x => t >= x.senin && t <= x.minggu); semInfo = '<div class="small muted">Semester ' + (sm === 'gasal' ? 'Gasal' : 'Genap') + ' ' + esc(kal.tahunAjaran || '') + (w ? ' · pekan ke-' + w.no + ' dari ' + h.pekan + (w.tidak ? ' (tidak efektif)' : '') : '') + '</div>'; }
+  return '<div class="row between"><button class="btn sm ghost" data-act="dashCalNav" data-n="-1" aria-label="Bulan sebelumnya">&lsaquo;</button><b>' + BLN_FULL[mo - 1] + ' ' + y + '</b><button class="btn sm ghost" data-act="dashCalNav" data-n="1" aria-label="Bulan berikutnya">&rsaquo;</button></div>' + semInfo +
+    '<div class="cal-g">' + ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(x => '<em>' + x + '</em>').join('') + cells + '</div><div class="cal-leg">' + Object.keys(KAL_WARNA).map(k => '<span><i class="cal-dot" style="background:' + KAL_WARNA[k] + '"></i>' + k + '</span>').join('') + '</div>' + det +
+    (next.length ? '<div class="small" style="margin-top:6px"><b>Agenda mendatang</b></div>' + next.map(e => '<div class="small"><i class="cal-dot" style="background:' + KAL_WARNA[e.jenis] + '"></i>' + esc(e.nama) + ' <span class="muted">· ' + esc(e.mulai === e.selesai ? fmtPendek(e.mulai) : fmtPendek(e.mulai) + ' - ' + fmtPendek(e.selesai)) + '</span></div>').join('') : '');
+}
+ACT.dashCalNav = el => { const c = S.cache.dashKal; if (!c) return; let y = +c.ym.slice(0, 4), m = +c.ym.slice(5, 7) + Number(el.dataset.n); if (m < 1) { m = 12; y--; } if (m > 12) { m = 1; y++; } c.ym = y + '-' + String(m).padStart(2, '0'); if (c.sel && c.sel.slice(0, 7) !== c.ym) c.sel = c.ym === c.t.slice(0, 7) ? c.t : ''; $('#dashCal').innerHTML = dashCalHtml(c); };
+ACT.dashDay = el => { const c = S.cache.dashKal; if (!c) return; c.sel = el.dataset.d; $('#dashCal').innerHTML = dashCalHtml(c); };
+function dashAnalisis(p, km, mm, doc, ses) {
+  const hadir = hadirMap(ses), d = Object.assign({}, doc, { komponen: ensureHadir(doc.komponen).komponen, hadir });
+  const nilai = Object.keys(d.skor || {}).map(n => nilaiAkhir(d, n)).filter(Boolean).map(a => a.nilai), hv = Object.keys(hadir).map(n => hadir[n]);
+  const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length * 10) / 10 : null;
+  return { p, kelas: km[p.kelasId] || '-', mapel: mm[p.mapelId] || '-', kktp: d.kktp, n: nilai.length, rata: avg(nilai), tuntas: nilai.length ? Math.round(nilai.filter(v => v >= d.kktp).length / nilai.length * 100) : null, hadir: avg(hv), pert: ses.length, nK: (d.komponen || []).filter(k => k.id !== HADIR_ID).length };
+}
+function dashAnalisisHtml(rows) {
+  if (!rows.length) return '<div class="card stack"><h3>Analisis data kelas</h3>' + emptyBox('Belum ada distribusi mengajar untuk akun Anda. Hubungi admin (menu Mata Pelajaran > Distribusi).', 'book') + '</div>';
+  const nv = rows.filter(r => r.rata != null), hv = rows.filter(r => r.hadir != null), pert = rows.reduce((a, r) => a + r.pert, 0), av = a => a.length ? nilaiFmt(Math.round(a.reduce((x, y) => x + y, 0) / a.length * 10) / 10) : '-';
+  return '<div class="card stack"><div class="row between"><h3>Analisis data kelas</h3><button class="btn sm ghost" data-act="nav" data-route="g_analisis">Analisis lengkap</button></div>' +
+    '<div class="tiles"><div class="tile"><b class="tnum">' + rows.length + '</b><span>Kelas-mapel</span></div><div class="tile"><b class="tnum">' + pert + '</b><span>Pertemuan tercatat</span></div><div class="tile"><b class="tnum">' + av(nv.map(r => r.rata)) + '</b><span>Rata-rata nilai</span></div><div class="tile"><b class="tnum">' + av(hv.map(r => r.hadir)) + (hv.length ? '%' : '') + '</b><span>Rata-rata kehadiran</span></div></div>' +
+    '<div class="an-grid">' + rows.map(r => { const w = r.rata != null ? warnaNilai(r.rata, r.kktp) : null; return '<div class="an-c"><div class="row between" style="gap:8px"><div><div class="ttl">' + esc(r.mapel) + '</div><div class="sub">' + esc(r.kelas) + ' · KKTP ' + nilaiFmt(r.kktp) + '</div></div><span class="an-n tnum" style="' + (w ? 'background:' + w.bg + ';color:' + w.fg : '') + '" title="Rata-rata nilai akhir">' + (r.rata == null ? '-' : nilaiFmt(r.rata)) + '</span></div>' +
+      '<div class="an-b"><span>Tuntas</span><div><i style="width:' + (r.tuntas || 0) + '%;background:#4E9B5A"></i></div><b class="tnum">' + (r.tuntas == null ? '-' : r.tuntas + '%') + '</b></div>' +
+      '<div class="an-b"><span>Hadir</span><div><i style="width:' + (r.hadir || 0) + '%;background:#3A7BD5"></i></div><b class="tnum">' + (r.hadir == null ? '-' : nilaiFmt(r.hadir) + '%') + '</b></div>' +
+      '<div class="xs muted">' + r.n + ' siswa bernilai · ' + r.nK + ' penilaian · ' + r.pert + ' pertemuan</div><div class="row" style="gap:6px"><button class="btn sm" data-act="akBuka" data-k="' + esc(r.p.kelasId) + '" data-m="' + esc(r.p.mapelId) + '">' + ic('check', 'sm') + ' Absen</button><button class="btn sm soft" data-act="dashNilai" data-km="' + esc(r.p.kelasId + '|' + r.p.mapelId) + '">Nilai</button></div></div>'; }).join('') + '</div></div>';
+}
+ACT.dashNilai = el => go('g_nilai', { tab: 'input', km: el.dataset.km });
+function dashRiwayatHtml(ses, km, mm) {
+  const last = ses.slice().sort((a, b) => b.tanggal.localeCompare(a.tanggal) || String(b.jam).localeCompare(String(a.jam), undefined, { numeric: true })).slice(0, 8);
+  return '<div class="card stack"><div class="row between"><h3>Riwayat administrasi kelas</h3><div class="row" style="gap:6px"><button class="btn sm ghost" data-act="nav" data-route="g_absenkelas">Absensi</button><button class="btn sm ghost" data-act="nav" data-route="g_jurnal">Jurnal</button></div></div>' +
+    (last.length ? '<div class="list">' + last.map(x => { const v = Object.keys(x.siswa || {}).map(n => x.siswa[n]), h = v.filter(a => a === 'H').length, ok = !!(x.kegiatan || x.materi); return '<div class="item"><div class="dot-av" style="font-size:11px">' + esc(x.tanggal.slice(8) + '/' + x.tanggal.slice(5, 7)) + '</div><div class="grow"><div class="ttl">' + esc(mm[x.mapelId] || x.mapelNama || '-') + ' · ' + esc(km[x.kelasId] || '-') + '</div><div class="sub">Jam ke-' + esc(x.jam || '-') + ' · hadir ' + h + '/' + v.length + (x.materi ? ' · ' + esc(String(x.materi).slice(0, 50)) : '') + '</div></div><span class="pill ' + (ok ? 'p-Hadir' : 'p-Belum') + '"><i></i>' + (ok ? 'Jurnal terisi' : 'Jurnal kosong') + '</span></div>'; }).join('') + '</div>' : emptyBox('Belum ada pertemuan yang tercatat. Isi Absensi Kelas untuk memulai riwayat.', 'clock')) + '</div>';
+}
 VIEWS.g_dash = async () => {
   const u = S.user, t = today(), j = await ensureJadwal(false);
   const [kelas, mapel, pengampu, sesiHari] = await Promise.all([api('listKelas'), api('listMapel'), api('listPengampu'), api('listSesi', { tanggal: t, guruId: u.userId })]);
@@ -4146,6 +4236,10 @@ VIEWS.g_dash = async () => {
   const mine = pengampu.filter(p => p.guruId === u.userId).sort((a, b) => String(km[a.kelasId]).localeCompare(String(km[b.kelasId]), undefined, { numeric: true }) || String(mm[a.mapelId]).localeCompare(String(mm[b.mapelId])));
   const done = {}; sesiHari.forEach(x => { done[x.kelasId + '|' + x.mapelId] = (done[x.kelasId + '|' + x.mapelId] || 0) + 1; });
   const jp = mine.reduce((a, p) => a + (p.jp || 0), 0);
+  let sesiSaya = [], analisis = [], kalData = null;
+  try { sesiSaya = await api('listSesi', { guruId: u.userId }); } catch (e) { sesiSaya = []; }
+  try { const docs = await Promise.all(mine.map(p => api('getNilai', p.kelasId, p.mapelId).catch(() => null))); analisis = mine.map((p, i) => docs[i] ? dashAnalisis(p, km, mm, docs[i], sesiSaya.filter(x => x.kelasId === p.kelasId && x.mapelId === p.mapelId)) : null).filter(Boolean); } catch (e) { analisis = []; }
+  try { const [kal, um] = await Promise.all([api('getKalender'), api('getJadwalUmum')]); kalData = { kal, um, ym: t.slice(0, 7), sel: t, t }; S.cache.dashKal = kalData; } catch (e) { kalData = null; }
   let jmHariIni = ''; try {
     const sl = (await api('listJadwalMengajar')).filter(x => mine.some(p => p.kelasId === x.kelasId && p.mapelId === x.mapelId)), dw = new Date(t + 'T00:00:00Z').getUTCDay(), hi = sl.filter(x => x.hari === dw).sort((a, b) => a.jamMulai - b.jamMulai);
     jmHariIni = '<div class="card stack"><div class="row between"><h3>Jadwal hari ini · ' + HARI[dw] + '</h3><button class="btn sm ghost" data-act="nav" data-route="g_jadwal">Jadwal lengkap</button></div>' +
@@ -4170,9 +4264,9 @@ VIEWS.g_dash = async () => {
   const html = '<div class="hero"><div class="hi"><div class="avatar lg">' + avatarInner(u.nama, S.avatar) + '</div><div><div class="small" style="opacity:.92;font-weight:500">Selamat datang,</div><div style="font-weight:700;font-size:18px;line-height:1.2">' + esc(u.nama) + '</div><div class="xs" style="opacity:.9">' + esc(roleText(u)) + '</div></div></div>' +
     '<div class="clock tnum" id="clock">--:--:--</div><div class="date">' + esc(fmtTgl(t)) + '</div><div class="chips">' + chips.join('') + '</div></div>' +
     clockNotice() +
-    jmHariIni +
-    '<div class="card stack"><div class="row between"><h3>Kelas &amp; mapel yang Anda ampu</h3><button class="btn sm ghost" data-act="nav" data-route="g_absenkelas">Riwayat</button></div>' +
-    (mine.length ? '<div class="list">' + mine.map(p => '<div class="item"><div class="dot-av">' + esc(String(km[p.kelasId] || '?').slice(0, 4)) + '</div><div class="grow"><div class="ttl">' + esc(mm[p.mapelId] || '-') + '</div><div class="sub">' + esc(km[p.kelasId] || '-') + ' · ' + (p.jp || 0) + ' JP' + (done[p.kelasId + '|' + p.mapelId] ? ' · ' + done[p.kelasId + '|' + p.mapelId] + ' pertemuan hari ini terisi' : '') + '</div></div><button class="btn sm" data-act="akBuka" data-k="' + esc(p.kelasId) + '" data-m="' + esc(p.mapelId) + '">' + ic('check', 'sm') + ' Absen kelas</button></div>').join('') + '</div>' : emptyBox('Belum ada distribusi mengajar untuk akun Anda. Hubungi admin (menu Mata Pelajaran > Distribusi).', 'book')) + '</div>' +
+    dashShortHtml(u) +
+    '<div class="dash-grid">' + jmHariIni + (kalData ? '<div class="card stack"><div class="row between"><h3>Kalender pendidikan</h3><button class="btn sm ghost" data-act="nav" data-route="g_kalender">Selengkapnya</button></div><div id="dashCal" class="stack s8">' + dashCalHtml(kalData) + '</div></div>' : '') + '</div>' +
+    dashAnalisisHtml(analisis) + dashRiwayatHtml(sesiSaya, km, mm) +
     waliHtml +
     (u.bk ? '<button class="notice" style="border:0;width:100%;text-align:left;cursor:pointer" data-act="nav" data-route="g_bk">' + ic('shield') + '<div><b>Laporan Pelanggaran (BK)</b> · rekap, poin siswa, surat, dan tahap sanksi.</div></button>' : '');
   return { html, after: () => { const tick = () => { const el = $('#clock'); if (el) el.textContent = wibParts(nowTs()).jam; }; tick(); S.timers.push(setInterval(tick, 1000)); } };
